@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.8.13  12nov2026}{...}
+{* *! version 0.8.14  14nov2026}{...}
 {vieweralsosee "" "--"}{...}
 {vieweralsosee "[R] sparkta" "help sparkta"}{...}
 {vieweralsosee "[R] spmap" "help spmap"}{...}
@@ -41,6 +41,15 @@ The new D3-native versions are exposed as {cmd:type(bar2)} and
 {cmd:type(line2)}, which inherit the Export menu, {cmd:datatable}, and
 {cmd:animate} but take simpler input (one numeric var with {cmd:name()},
 optional {cmd:over()} for grouping/stacking).
+
+{pstd}
+{bf:New in v0.8.14.}  Missing values on maps draw as {bf:no data}
+(grey).  The engine read a missing {cmd:x()} or {cmd:y()} value as 0, so a
+county with no value took the color of a real zero (or the
+{cmd:zeroneutral} shade) and could flatten the class breaks.  Missing
+values now stay out of the breaks and show N/A in the tooltip.  On a hexbin
+map, points with a missing value are left out of the hexagons.  Maps with
+no missing values are unchanged.
 
 {pstd}
 {bf:New in v0.8.13.}  Two fixes for maps that do not use the county file.

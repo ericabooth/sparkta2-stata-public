@@ -1,4 +1,12 @@
-*! sparkta2 v0.8.13  2026-11-12
+*! sparkta2 v0.8.14  2026-11-14
+*!
+*! New in 0.8.14: missing map values draw as no data.  A missing
+*!   value reaches the engine as JSON null, and the engine read null as 0,
+*!   so a feature with no value was colored as a real zero (or as the
+*!   zeroneutral shade) and pulled the class breaks toward 0.  Missing
+*!   values now draw grey, stay out of the class breaks, and show N/A in
+*!   the tooltip.  Hexbin maps leave such points out of the hexagons.
+*!   Maps without missing values are unchanged.
 *!
 *! New in 0.8.13: maps that do not use the county file.  overlays() with a
 *!   variable outlines its groups on a GeoJSON geography (texas_districts);

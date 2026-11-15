@@ -1,4 +1,4 @@
-/* sparkta2-engine 0.8.13 -- sparkta2_findfile reads this line; it must match the ado version */
+/* sparkta2-engine 0.8.14 -- sparkta2_findfile reads this line; it must match the ado version */
 /* sparkta2_engine.js -- D3 choropleth + bivariate + hexbin + points map engine
    Builds on:
      https://observablehq.com/@d3/bivariate-choropleth
@@ -164,6 +164,14 @@
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;")
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  // A missing value reaches the engine as JSON null (or "" from a string
+  // column).  Unary + turns both into 0, and Number.isFinite(0) is true, so
+  // before v0.8.14 a feature with no value was classed and colored as a real
+  // zero and pulled the class breaks toward 0.  num() returns NaN for them,
+  // so every finite-value check below treats them as no data (grey).
+  function num(v) {
+    return (v == null || v === "") ? NaN : +v;
   }
   function fmt(v) {
     if (v == null || !Number.isFinite(+v)) return "N/A";
@@ -332,8 +340,8 @@
 
       var xVar = state.swap ? "y" : "x";
       var yVar = state.swap ? "x" : "y";
-      var xVals = activeRows.map(function (d) { return +d[xVar]; }).filter(Number.isFinite);
-      var yVals = hasYvar ? activeRows.map(function (d) { return +d[yVar]; }).filter(Number.isFinite) : [];
+      var xVals = activeRows.map(function (d) { return num(d[xVar]); }).filter(Number.isFinite);
+      var yVals = hasYvar ? activeRows.map(function (d) { return num(d[yVar]); }).filter(Number.isFinite) : [];
       // zeroneutral (opt-in): for maps where an exact zero means "none"
       // (installed capacity, say), break classes on the positive values and
       // draw zeros in a neutral grey with their own legend key.  Off by
@@ -358,13 +366,13 @@
         palette.xScale = classScale(xPositive, d3.range(nBins), classKind, null);
         palette.yScale = classScale(yPositive, d3.range(nBins), classKind, null);
         palette.colorFn = function (row) {
-          if (!row || !Number.isFinite(+row[xVar]) || !Number.isFinite(+row[yVar])) return "#ccc";
+          if (!row || !Number.isFinite(num(row[xVar])) || !Number.isFinite(num(row[yVar]))) return "#ccc";
           // A county with no installed capacity in either comparison period is
           // substantively different from a county in the lowest nonzero bin.
           // Draw that common case neutrally so bivariate maps make the
           // counties with recorded capacity visible.
-          if (zeroNeutral && +row[xVar] === 0 && +row[yVar] === 0) return "#e2e8f0";
-          return biv[palette.yScale(+row[yVar]) + palette.xScale(+row[xVar]) * nBins];
+          if (zeroNeutral && num(row[xVar]) === 0 && num(row[yVar]) === 0) return "#e2e8f0";
+          return biv[palette.yScale(num(row[yVar])) + palette.xScale(num(row[xVar])) * nBins];
         };
       }
       else if (modeForPanel === "x" || modeForPanel === "y") {
@@ -376,9 +384,9 @@
         if (!Array.isArray(seq) || seq.length < 3) seq = d3.schemeBlues[kSeq];
         palette.scale = classScale(vals, seq, classKind, classBreaks);
         palette.colorFn = function (row) {
-          if (!row || !Number.isFinite(+row[v])) return "#ccc";
-          if (zeroNeutral && +row[v] === 0) return "#e2e8f0";
-          return palette.scale(+row[v]);
+          if (!row || !Number.isFinite(num(row[v]))) return "#ccc";
+          if (zeroNeutral && num(row[v]) === 0) return "#e2e8f0";
+          return palette.scale(num(row[v]));
         };
         palette.varLabel = modeForPanel === "x" ? xLab : yLab;
       }
@@ -386,7 +394,7 @@
         var xRank = d3.scaleLinear().domain(d3.extent(xVals)).range([0, 1]);
         var yRank = d3.scaleLinear().domain(d3.extent(yVals)).range([0, 1]);
         var diffs = activeRows.map(function (d) {
-          var xv = +d[xVar], yv = +d[yVar];
+          var xv = num(d[xVar]), yv = num(d[yVar]);
           if (!Number.isFinite(xv) || !Number.isFinite(yv)) return NaN;
           return meta.comparable ? (yv - xv) : (yRank(yv) - xRank(xv));
         }).filter(Number.isFinite);
@@ -395,10 +403,10 @@
         var divColors = divScheme((meta.scheme || "rdbu").toLowerCase(), 9);
         palette.diffScale = d3.scaleQuantize().domain([-absMax, absMax]).range(divColors);
         palette.colorFn = function (row) {
-          if (!row || !Number.isFinite(+row[xVar]) || !Number.isFinite(+row[yVar])) return "#ccc";
+          if (!row || !Number.isFinite(num(row[xVar])) || !Number.isFinite(num(row[yVar]))) return "#ccc";
           var dv = meta.comparable
-            ? (+row[yVar] - +row[xVar])
-            : (yRank(+row[yVar]) - xRank(+row[xVar]));
+            ? (num(row[yVar]) - num(row[xVar]))
+            : (yRank(num(row[yVar])) - xRank(num(row[xVar])));
           return palette.diffScale(dv);
         };
         palette.diffExtent = [-absMax, absMax];
@@ -408,7 +416,7 @@
       }
       else if (modeForPanel === "ratio") {
         var ratios = activeRows.map(function (d) {
-          var xv = +d[xVar], yv = +d[yVar];
+          var xv = num(d[xVar]), yv = num(d[yVar]);
           if (!Number.isFinite(xv) || !Number.isFinite(yv) || xv === 0) return NaN;
           return yv / xv;
         }).filter(function (v) { return Number.isFinite(v) && v > 0; });
@@ -419,7 +427,7 @@
         palette.ratioScale = d3.scaleQuantize().domain([-absMax2, absMax2]).range(divColors2);
         palette.colorFn = function (row) {
           if (!row) return "#ccc";
-          var xv = +row[xVar], yv = +row[yVar];
+          var xv = num(row[xVar]), yv = num(row[yVar]);
           if (!Number.isFinite(xv) || !Number.isFinite(yv) || xv === 0) return "#ccc";
           return palette.ratioScale(Math.log(yv / xv));
         };
@@ -440,11 +448,11 @@
     function tipHTML(row, name, palette) {
       if (!row) return "<strong>" + esc(name) + "</strong><br/><span style='color:#94a3b8'>no data</span>";
       var lines = ["<strong>" + esc(name) + "</strong>"];
-      var xv = +row[palette.xVar], yv = hasYvar ? +row[palette.yVar] : null;
+      var xv = num(row[palette.xVar]), yv = hasYvar ? num(row[palette.yVar]) : null;
       if (palette.mode === "bivariate") {
         var xi = palette.xScale(xv), yi = palette.yScale(yv);
-        lines.push(esc(palette.xLab) + ": " + fmt(xv) + " <span style='color:#94a3b8'>(" + binLabel(palette.xScale, xi) + ")</span>");
-        lines.push(esc(palette.yLab) + ": " + fmt(yv) + " <span style='color:#94a3b8'>(" + binLabel(palette.yScale, yi) + ")</span>");
+        lines.push(esc(palette.xLab) + ": " + fmt(xv) + (Number.isFinite(xv) ? " <span style='color:#94a3b8'>(" + binLabel(palette.xScale, xi) + ")</span>" : ""));
+        lines.push(esc(palette.yLab) + ": " + fmt(yv) + (Number.isFinite(yv) ? " <span style='color:#94a3b8'>(" + binLabel(palette.yScale, yi) + ")</span>" : ""));
       } else if (palette.mode === "x") {
         lines.push(esc(palette.xLab) + ": " + fmt(xv));
       } else if (palette.mode === "y") {
@@ -453,7 +461,7 @@
         lines.push(esc(palette.xLab) + ": " + fmt(xv));
         lines.push(esc(palette.yLab) + ": " + fmt(yv));
         if (palette.comparable) lines.push("Diff (y − x): " + fmt(yv - xv));
-        else lines.push("Rank diff (y − x): " + d3.format("+.2f")(palette.yRank(yv) - palette.xRank(xv)));
+        else if (Number.isFinite(xv) && Number.isFinite(yv)) lines.push("Rank diff (y − x): " + d3.format("+.2f")(palette.yRank(yv) - palette.xRank(xv)));
       } else if (palette.mode === "ratio") {
         lines.push(esc(palette.xLab) + ": " + fmt(xv));
         lines.push(esc(palette.yLab) + ": " + fmt(yv));
@@ -1065,7 +1073,8 @@
           if (d.lat == null || d.lon == null) return;
           var xy = panel.projection([+d.lon, +d.lat]);
           if (!xy) return;
-          var v = +d[palette.xVar];
+          var v = num(d[palette.xVar]);
+          if (!Number.isFinite(v)) return;
           points.push({ x: xy[0], y: xy[1], v: v, name: d.name, id: d.id, row: d });
         });
       } else {
@@ -1074,7 +1083,7 @@
           if (!row || !passes(row)) return;
           var c = panel.pathGen.centroid(f);
           if (!c || isNaN(c[0])) return;
-          var v = +row[palette.xVar];
+          var v = num(row[palette.xVar]);
           if (!Number.isFinite(v)) return;
           points.push({ x: c[0], y: c[1], v: v, name: row.name, id: row.id, row: row });
         });

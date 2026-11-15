@@ -98,7 +98,8 @@ if r(hit) != 1 {
     local ++nfail
 }
 local ++ntest
-global GJN "sparkta2-engine 0.8.13"
+sparkta2_version
+global GJN "sparkta2-engine `r(version)'"
 _gj_has "`out'/01_overlay_groupvar.html"
 if r(hit) != 1 {
     display as error "FAIL 1: page lacks $GJN"

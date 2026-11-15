@@ -18,7 +18,7 @@ Map design borrows from Mike Bostock's Observable notebooks ([d3/bivariate-choro
 
 ## Status
 
-Current version: **v0.8.13** (2026-11-12). Live demo gallery: https://ericabooth.github.io/Sparkta2_Example_Site/
+Current version: **v0.8.14** (2026-11-14). Live demo gallery: https://ericabooth.github.io/Sparkta2_Example_Site/
 
 Jump to [Install](#install), [Quick start](#quick-start), or the [Version history](#version-history) table at the end of this page. If you are upgrading from before v0.8.11, note that pages and charts now use a neutral look by default; see [Colors and the internal house style](#colors-and-the-internal-house-style).
 
@@ -590,6 +590,7 @@ Maps and native charts:
 
 | Version | Date | What changed |
 |---|---|---|
+| 0.8.14 | 2026-11-14 | Missing map values draw grey as no data and stay out of the class breaks; the engine had read them as 0, so a county with no value took the zero color and could flatten the legend. Hexbin maps leave points with a missing value out of the hexagons. |
 | 0.8.13 | 2026-11-12 | `overlays()` with a variable outlines its groups on GeoJSON geographies such as `texas_districts` (it was skipped without a message); a layer token there prints a note. Default projection follows the geography, so district maps and other custom geographies no longer lean. |
 | 0.8.12 | 2026-11-10 | After an upgrade, engine files left from the earlier release are detected and replaced (`net install, replace` does not update `.js` files). Download and replacement notes now show for maps. |
 | 0.8.11 | 2026-11-09 | Neutral default look (house style is opt-in: `tx2036style scheme(tx2036)`). Pages stay valid under `set dp comma`; large values keep their digits. `bar2` draws negatives from a zero line; long legends and `divbar` labels wrap. `sparkta2_dashboard` takes paths with spaces. |

@@ -1,4 +1,7 @@
-*! sparkta2_map v0.8.13  2026-11-12
+*! sparkta2_map v0.8.14  2026-11-14
+*! v0.8.14 2026-11-14: no change here.  The engine now reads the null this
+*!         file writes for a missing x() or y() as missing instead of 0
+*!         (see sparkta2.ado).
 *! v0.8.13 2026-11-12: a note when an overlays() layer token (states, nation)
 *!         meets a GeoJSON geography, where it cannot be drawn.  The engine
 *!         now outlines overlays() group variables on GeoJSON maps and picks
