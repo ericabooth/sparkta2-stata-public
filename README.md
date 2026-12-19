@@ -36,11 +36,11 @@ which sparkta2
 help sparkta2
 ```
 
-Note that Stata's `net install` only copies recognised extensions (`.ado`, `.sthlp`, and friends); the bundled D3 / TopoJSON / d3-hexbin assets need to land next to the ado files for `findfile` to pick them up.  The package handles this automatically: on the first map **or chart** call, `sparkta2_findfile` checks `adopath` for the assets and, if any are missing, downloads them from this repository into `sysdir PLUS/s/sparkta2/`.  Subsequent calls reuse the cached copies. Override the source with `global sparkta2_remote_base "<your URL or local path, with trailing slash>"` before the first call (honored as of v0.7.9; earlier versions read the override from the wrong macro and ignored it).
+Note that Stata's `net install` only copies recognised extensions (`.ado`, `.sthlp`, and friends); the bundled D3 / TopoJSON / d3-hexbin assets need to be next to the ado files for `findfile` to find them.  The package handles this automatically: on the first map **or chart** call, `sparkta2_findfile` checks `adopath` for the assets and, if any are missing, downloads them from this repository into `sysdir PLUS/s/sparkta2/`.  Subsequent calls reuse the cached copies. Override the source with `global sparkta2_remote_base "<your URL or local path, with trailing slash>"` before the first call (honored as of v0.7.9; earlier versions read the override from the wrong macro and ignored it).
 
 After an upgrade, `sparkta2` also checks that the two engine files belong to the installed version and replaces them if they do not (v0.8.12). If you copied the assets into a project folder with `net get` under an earlier version, run `net get` there again with `replace`, or delete the old `.js` files; until then `sparkta2` uses the current copies in `sysdir PLUS/s/sparkta2/` and prints a note.
 
-To place the assets yourself instead of waiting for the first-call download — on an air-gapped machine, say, or to pre-seed a shared install — `net get` them into the current directory:
+To place the assets yourself instead of waiting for the first-call download (on an air-gapped machine, say, or to pre-seed a shared install), `net get` them into the current directory:
 
 ```stata
 net get sparkta2, from("https://raw.githubusercontent.com/ericabooth/sparkta2-stata-public/main/")
@@ -52,7 +52,7 @@ net get sparkta2, from("https://raw.githubusercontent.com/ericabooth/sparkta2-st
 net install sparkta, from("https://raw.githubusercontent.com/fahad-mirza/sparkta_stata/master/ado") replace
 ```
 
-Without `sparkta`, the map types (`bivariate`, `choropleth`, `hexbin`, `points`, `map`) and the sparkta2-native chart types (`donut`, `bar2`, `line2`, `divbar`, `barrace`) all work out of the box; only pass-through types (`bar`, `line`, `scatter`, ...) raise an informative error pointing to the install command. Credit: `sparkta` is by [Fahad Mirza](https://github.com/fahad-mirza/sparkta_stata) — `sparkta2` extends and builds on it.
+Without `sparkta`, the map types (`bivariate`, `choropleth`, `hexbin`, `points`, `map`) and the sparkta2-native chart types (`donut`, `bar2`, `line2`, `divbar`, `barrace`) all work out of the box; only pass-through types (`bar`, `line`, `scatter`, ...) raise an informative error pointing to the install command. Credit: `sparkta` is by [Fahad Mirza](https://github.com/fahad-mirza/sparkta_stata); `sparkta2` extends and builds on it.
 
 ### Verify
 
@@ -104,7 +104,7 @@ Every default is neutral. Pages use neutral ink, link, and background colors and
 - Native charts: `type(donut)` defaults to `tableau10`, a neutral categorical palette of ten colors that is extended by interpolation past ten categories. `type(divbar)` defaults to `rdbu` and the other charts to `blues`. Pass `scheme(tableau10)` to `bar2`, `line2`, or `barrace` when the colors should mark categories.
 - An unknown `scheme()` prints a note and the default is used.
 
-The `tx2036style` option and the `tx2036` palette are an internal house style used in the authors' own workflows at Texas 2036. They are off unless you ask for them, and you do not need them. With `tx2036style`, the page uses the house page colors and asks Google Fonts for the Montserrat font; if the font cannot load, the browser uses a system font and the page still draws with the same layout. No font or style files are needed on your computer. `scheme(tx2036)` is a palette for native charts only.
+The `tx2036style` option and the `tx2036` palette are an internal house style used in the authors' own workflows at Texas 2036. They are off unless you ask for them, and you do not need them. With `tx2036style`, the page uses the house page colors and requests the Montserrat font from Google Fonts; if the font cannot load, the browser uses a system font and the page still draws with the same layout. No font or style files are needed on your computer. `scheme(tx2036)` is a palette for native charts only.
 
 One example of the house style, for reference (this is also how to reproduce the look of pages made before v0.8.11):
 
@@ -116,7 +116,7 @@ sparkta2 enrollment, name(sector) type(donut)               ///
     export("donut_housestyle.html")
 ```
  
-## Browser interactions — how each control maps back to Stata options
+## Browser interactions: how each control maps back to Stata options
 
 | In the browser | Stata option that produced it | What happens |
 |---|---|---|
@@ -126,7 +126,7 @@ sparkta2 enrollment, name(sector) type(donut)               ///
 | Dropdown(s) on the side panel | `filters(varlist)` | Each variable becomes a dropdown. Selecting a value dims (greys out) every county whose value differs. |
 | Dual-handle slider(s) on the side panel | `sliders(varlist)` (numeric) | Each variable becomes a slider. Drag handles to dim counties whose value is outside the range. |
 | Text input "Filter by name…" | `search` | Typing dims counties whose `name()` doesn't contain the substring (case-insensitive). |
-| Map shows only a chosen set; everything else hidden | `counties(fips_list)` **or** `[if] [in]` | Excluded counties aren't embedded — they don't even render in grey. |
+| Map shows only a chosen set; everything else hidden | `counties(fips_list)` **or** `[if] [in]` | Excluded counties aren't embedded, so they don't render even in grey. |
 | Map auto-zooms to a region on load | `zoomto(fips_list)` | Auto-fits the projection to the bounding box of the listed features. |
 | Drag to pan, wheel to zoom, click-a-county zooms in, dblclick resets | *default (no `nozoom`)* | All four are wired up; a "Reset zoom" button also appears in the controls panel. |
 | All zoom/pan disabled | `nozoom` | Useful for static slide exports. |
@@ -136,12 +136,12 @@ sparkta2 enrollment, name(sector) type(donut)               ///
 | Faded states/nation outline behind the focused features | `basemap` | Drawn underneath and stays visible at every zoom level. |
 | Hex polygons over the map | `type(hexbin) hexradius() hexstat()` | Aggregates feature centroids or lat/lon points into hexagons; hover shows the bin's contents. |
 | Circle marks at lat/lon | `type(points) lat() lon() pointsize()` | Each row becomes one circle. Used for ZIP centroids, addresses, or any point-level data. |
-| Tab strip (or pill buttons) above the whole figure | `dashtab(varname)` + `dashtabstyle()` | One full figure per level of the variable; clicking a tab re-renders the entire map/chart with that tab's data — and, with `dashtabgeo()`, its own geography. |
+| Tab strip (or pill buttons) above the whole figure | `dashtab(varname)` + `dashtabstyle()` | One full figure per level of the variable; clicking a tab re-renders the entire map/chart with that tab's data and, with `dashtabgeo()`, its own geography. |
 | "Layers" checkbox section | `overlays()` / `maplabels` / `rasterimage()` | Each overlay, the name labels, and the raster image get an independent on/off checkbox. |
 | Labelled group outlines on top of the choropleth | `overlays(varname)` | The focused features are dissolved by the variable's value in the browser (topojson.merge) and drawn as named boundaries. |
 | Image under the choropleth | `rasterimage() rasterbounds() rasteropacity()` | Georeferenced raster stretched between its projected corner coordinates; base64-embedded, offline-safe. |
 
-## Data prep — getting your data into the right shape
+## Data prep: getting your data into the right shape
 
 Three columns are always required: an `id`, at least one numeric measure to color by, and (for readable tooltips) a `name` variable. Beyond that, prep needs differ by map type.
 
@@ -154,21 +154,21 @@ Three columns are always required: an `id`, at least one numeric measure to colo
 ### Points (graduated symbols at lat/lon)
 
 - `lat()` and `lon()` are required, in decimal degrees (WGS84). Drop missing-coord rows first: `drop if missing(lat) | missing(lon)`.
-- `id()` can be ZIP, parcel id, or anything unique — it labels tooltips and powers the search box.
-- The chosen `layer()` (default `counties`) still renders underneath as a faded outline so points sit on top of a recognisable backdrop.
+- `id()` can be ZIP, parcel id, or anything unique; it labels tooltips and the search box uses it.
+- The chosen `layer()` (default `counties`) still renders underneath as a faded outline so points are drawn on top of a recognisable backdrop.
 
 ### Hexbin
 
 Two modes:
 
-- **With** `lat()` / `lon()` — each row is one point and the hex aggregation runs over the lat/lon set. Used for ZIP-level data.
-- **Without** `lat()` / `lon()` — the engine uses the centroid of each `layer()` feature, joined to the data row by `id()`. Used for county-level hex maps.
+- **With** `lat()` / `lon()`: each row is one point and the hex aggregation runs over the lat/lon set. Used for ZIP-level data.
+- **Without** `lat()` / `lon()`: the engine uses the centroid of each `layer()` feature, joined to the data row by `id()`. Used for county-level hex maps.
 
 `hexstat()` chooses the aggregator: `mean` (default), `sum`, `median`, `count`, `min`, `max`. `count` is useful for pure-density maps.
 
 ### Categorical filters and labelled numerics
 
-`filters(varlist)` understands two shapes: a string variable, or a numeric variable with a value label. Apply `label define` + `label values` to your category codes BEFORE calling sparkta2 — the dropdown displays the value label, not the raw number. Unlabelled numerics show as raw integers.
+`filters(varlist)` accepts two shapes: a string variable, or a numeric variable with a value label. Apply `label define` + `label values` to your category codes BEFORE calling sparkta2; the dropdown displays the value label, not the raw number. Unlabelled numerics show as raw integers.
 
 ### Sliders
 
@@ -189,7 +189,7 @@ summarize lat lon                // decimal degrees, not radians
 
 ## Working outside Texas
 
-`sparkta2` is Texas-centric in defaults, but the engine is geography-agnostic. Two paths:
+`sparkta2` is Texas-centric in defaults, but the engine is geography-agnostic. To map other places, use another layer of the bundled file or add a new geography.
 
 ### 1. Use the bundled topojson at a different layer
 
@@ -201,7 +201,7 @@ summarize lat lon                // decimal degrees, not radians
 | `states` | 56 US states + DC + territories | 2-digit FIPS | 2 |
 | `nation` | 1 US outline (no data attached) | — | — |
 
-So an all-US 50-state choropleth needs **no new data file** — just supply 2-digit state FIPS in `id()` and pass `layer(states) idwidth(2)`. Examples 6 and 7 in the help file (and #19, #20 in `test_sparkta2_map.do`) do exactly this.
+So an all-US 50-state choropleth needs **no new data file**: supply 2-digit state FIPS in `id()` and pass `layer(states) idwidth(2)`. Examples 6 and 7 in the help file (and #19, #20 in `test_sparkta2_map.do`) do exactly this.
 
 ### 2. Add a new geography
 
@@ -216,7 +216,7 @@ If you want a custom basemap, include `states` (admin1/regions) and `nation` (co
 
 ## Projection: Texas-tuned Albers and how to override it
 
-sparkta2 picks one of three projection presets by default and exposes the full d3 projection tunables (`rotate`, `parallels`, `center`) for fine control. The defaults are calibrated for a flat Texas panhandle — but readers running the same code may see slightly different tilt depending on their `geo()`, `layer()`, and sparkta2 version. This section explains why and what to do about it.
+sparkta2 picks one of three projection presets by default and exposes the full d3 projection tunables (`rotate`, `parallels`, `center`) for fine control. The defaults are calibrated for a flat Texas panhandle, but readers running the same code may see slightly different tilt depending on their `geo()`, `layer()`, and sparkta2 version. This section explains why and what to do about it.
 
 ### Defaults and what they look like
 
@@ -226,30 +226,30 @@ sparkta2 picks one of three projection presets by default and exposes the full d
 | `geo(us)` *or any* `layer(states\|nation)` | **albers_usa** | composite (AK/HI insets) | composite | composite |
 | any other `geo()` | **albers_usa** | composite | composite | composite |
 
-`albers_tx` is a Texas-tuned d3.geoAlbers — a single non-composite Albers conic with parameters chosen so the panhandle top edge renders horizontally flat. `albers_usa` is d3's composite that ships AK and HI as insets and centers CONUS near Kansas; it's the right call for multi-state maps but renders Texas-only viewports with a noticeable downward lean on the panhandle's top edge.
+`albers_tx` is a Texas-tuned d3.geoAlbers: a single non-composite Albers conic with parameters chosen so the panhandle top edge renders horizontally flat. `albers_usa` is d3's composite that draws AK and HI as insets and centers CONUS near Kansas; it's the right call for multi-state maps but renders Texas-only viewports with a noticeable downward lean on the panhandle's top edge.
 
 ### Why the v0.7.8 retuning
 
 | Version | preset | rotate | parallels | Panhandle top lean |
 |---|---|---|---|---|
 | ≤ v0.6.0 (`geo(texas)` was using `albers_usa`) | composite | `[-96, 0]` (CONUS-tuned) | `[29.5, 45.5]` | ~3.3° |
-| v0.6.1 – v0.7.7 (`albers_tx` first cut) | `albers_tx` | `[99, 0]` | `[27.5, 35.5]` | ~1.3° |
+| v0.6.1 to v0.7.7 (`albers_tx` first cut) | `albers_tx` | `[99, 0]` | `[27.5, 35.5]` | ~1.3° |
 | **v0.7.8** (`albers_tx` retune) | `albers_tx` | **`[101.5, 0]`** | **`[27.5, 36.5]`** | **0.0°** |
 
 ### The geometry
 
-In an Albers conic, lines of constant latitude render as **circular arcs centered on the cone apex** — not as straight horizontal lines. Two settings control whether any given latitude line slopes on the rendered map:
+In an Albers conic, lines of constant latitude render as **circular arcs centered on the cone apex**, not as straight horizontal lines. Two settings control whether any given latitude line slopes on the rendered map:
 
-1. The **central meridian** (set by `rotate(λ)`) determines where the arc peaks. For the arc between two endpoints to render as a horizontal chord, the central meridian must sit at the **longitudinal midpoint** of those endpoints.
+1. The **central meridian** (set by `rotate(λ)`) determines where the arc peaks. For the arc between two endpoints to render as a horizontal chord, the central meridian must be at the **longitudinal midpoint** of those endpoints.
 2. The **standard parallels** (set by `parallels(φ1 φ2)`) mark where the projection is conformal (zero N-S distortion). Placing a parallel exactly at the latitude you want to render flat makes that latitude line conformal.
 
-The Texas panhandle's top edge runs from `–103°W` to `–100°W` at `36.5°N`. Midpoint: **`–101.5°W`**. Latitude: **`36.5°N`**. Those are the v0.7.8 `albers_tx` values exactly — that's where the flat panhandle comes from.
+The Texas panhandle's top edge runs from `–103°W` to `–100°W` at `36.5°N`. Midpoint: **`–101.5°W`**. Latitude: **`36.5°N`**. Those are exactly the v0.7.8 `albers_tx` values, which is why the panhandle renders flat.
 
 ### Trade-off
 
-Shifting the central meridian 2.5° west of the state's longitudinal centroid (`–99.5°W`) means **East Texas** longitude lines tilt slightly more from vertical — Sabine Pass (`–93.5°W`) now sits 8° east of the central meridian instead of the 5.5° it sat at under the v0.6.1 tuning. At Texas scale this is visually negligible, but if you place an `albers_usa` Texas render alongside the v0.7.8 `albers_tx` one you'll see East Texas counties subtly rotated.
+Shifting the central meridian 2.5° west of the state's longitudinal centroid (`–99.5°W`) means **East Texas** longitude lines tilt slightly more from vertical: Sabine Pass (`–93.5°W`) is now 8° east of the central meridian instead of 5.5° under the v0.6.1 tuning. At Texas scale this is visually negligible, but if you place an `albers_usa` Texas render alongside the v0.7.8 `albers_tx` one you'll see East Texas counties subtly rotated.
 
-If a flat panhandle isn't important to your use case — you want minimal shear across the whole state, or you're matching another atlas — use one of the escape hatches.
+If a flat panhandle isn't important to your use case (you want minimal shear across the whole state, or you're matching another atlas), use one of the escape hatches.
 
 ### Escape hatches
 
@@ -272,9 +272,9 @@ sparkta2 ..., projection(mercator)
 If your panhandle top is not flat, or is tilted differently from what's shown here, check in order:
 
 1. **`geo()` value.** `geo(texas)` and other Texas files (`texas_districts`, or any name starting `texas_` or `tx_`) pick `albers_tx`; `geo(us)` picks `albers_usa`; any other geography picks an Albers projection centered on its own features (v0.8.13). Before v0.8.13 everything except `geo(texas)` picked `albers_usa`, which leans a region that is not in the middle of the country.
-2. **`layer()` value.** `layer(states|nation)` overrides the geo default and forces `albers_usa` — so `geo(texas) layer(states)` is using the composite, not the Texas-tuned preset.
+2. **`layer()` value.** `layer(states|nation)` overrides the geo default and forces `albers_usa`, so `geo(texas) layer(states)` is using the composite, not the Texas-tuned preset.
 3. **Explicit `projection() / rotate() / parallels() / center()`** you've passed. These take precedence over the preset defaults.
-4. **Installed version.** v0.5.x and earlier used `albers_usa` for every map; v0.6.1 introduced `albers_tx` with a ~1.3° residual lean; v0.7.8 retunes `albers_tx` to zero lean. Every sparkta2 map call prints a dispatcher banner like `[sparkta2 v0.7.8]` in the Stata Results window — that's the running version.
+4. **Installed version.** v0.5.x and earlier used `albers_usa` for every map; v0.6.1 introduced `albers_tx` with a ~1.3° residual lean; v0.7.8 retunes `albers_tx` to zero lean. Every sparkta2 map call prints a dispatcher banner like `[sparkta2 v0.7.8]` in the Stata Results window; that is the running version.
 
  
 ### County bivariate, full UI
@@ -290,7 +290,7 @@ sparkta2 poverty_rate uninsured_rate,                          ///
     export("01_bivariate.html")
 ```
 
-### Small-multiples — three modes side by side
+### Small multiples: three modes side by side
 
 ```stata
 sparkta2 poverty_rate uninsured_rate,                          ///
@@ -402,15 +402,15 @@ These sections describe the larger features in detail, newest first. For a one-l
 
 ![Jenks-classified county choropleth with variable-label legend, north arrow, zoom-aware miles scale bar, and independently styled overlay layers (navy regions, gray state lines, dashed orange key-county spotlight)](assets/sparkta2_v081_preview.png)
 
-*One frame, most of v0.8.1–v0.8.2: `classes(jenks)` cuts in the legend, which is now titled by the variable label; north arrow and a zoom-aware miles scale bar; three overlay layers styled independently via `overlaycolors()/overlaywidths()/overlaydash()`; slate county borders via `linecolor()/linewidth()` over a `basemapcolor()`-styled backdrop (v0.8.2); Export pinned bottom-right with `downloadpos(below)`.*
+*One frame, most of v0.8.1 to v0.8.2: `classes(jenks)` cuts in the legend, which is now titled by the variable label; north arrow and a zoom-aware miles scale bar; three overlay layers styled independently via `overlaycolors()/overlaywidths()/overlaydash()`; slate county borders via `linecolor()/linewidth()` over a `basemapcolor()`-styled backdrop (v0.8.2); Export pinned bottom-right with `downloadpos(below)`.*
 
-#### Classification control — `classes()` and `breaks()`
+#### Classification control: `classes()` and `breaks()`
 
-Every earlier version binned quantile-only. Now: `classes(quantile|jenks|equal|std)` picks the scheme (Fisher-Jenks natural breaks, equal intervals, or 1-sd steps centered on the mean), and `breaks(12 16 20 24)` sets explicit cutpoints for single-measure maps (classes = cuts + 1). Applies to choropleth x/y modes, both bivariate axes (`classes()` only), and hexbin aggregates; diff/ratio modes keep their symmetric diverging scales. Legend rows show the actual cut values, so "what are these bins?" finally has a visible answer.
+Every earlier version binned quantile-only. Now: `classes(quantile|jenks|equal|std)` picks the scheme (Fisher-Jenks natural breaks, equal intervals, or 1-sd steps centered on the mean), and `breaks(12 16 20 24)` sets explicit cutpoints for single-measure maps (classes = cuts + 1). Applies to choropleth x/y modes, both bivariate axes (`classes()` only), and hexbin aggregates; diff/ratio modes keep their symmetric diverging scales. Legend rows show the actual cut values, so readers can see where each bin starts and ends.
 
-#### Legends read labels, not varnames
+#### Legends use variable labels, not varnames
 
-`xlabel()`/`ylabel()` now default to the **variable label** before falling back to the varname — legends, mode-toggle buttons, and tooltips say "Poverty rate (%)" out of the box. Same for the native chart axes.
+`xlabel()`/`ylabel()` now default to the **variable label** before falling back to the varname, so legends, mode-toggle buttons, and tooltips show "Poverty rate (%)" by default. Same for the native chart axes.
 
 #### Map furniture
 
@@ -418,15 +418,15 @@ Every earlier version binned quantile-only. Now: `classes(quantile|jenks|equal|s
 
 #### Per-overlay styling
 
-`overlaycolors()`, `overlaywidths()`, `overlaydash(solid|dashed|dotted)` — one value for all overlays or one per `overlays()` token in order. Strokes and dash patterns hold their on-screen size while zooming; dissolved-group labels take their overlay's color. A dashed accent color turns the sparse-variable spotlight trick into a proper annotation layer.
+`overlaycolors()`, `overlaywidths()`, and `overlaydash(solid|dashed|dotted)` take one value for all overlays or one per `overlays()` token, in order. Strokes and dash patterns keep their on-screen size while zooming; dissolved-group labels are drawn in their overlay's color. A dashed accent color turns the sparse-variable spotlight trick into a proper annotation layer.
 
 #### Windows / cloud-drive robustness (user report, resolved)
 
-A Windows user reported two failures: they had to hand-edit the package to flip `/` to `\` before assets would load, and builds broke whenever the project lived under a spaced path (a Google Drive folder). Root cause for both: `sparkta2_appendfile` spliced the embedded JS/TopoJSON through the OS shell (`shell type` on Windows), and cmd both rejects forward-slash paths and mangles spaced-path quoting. v0.8.1 replaces the shell round-trip with a **byte-for-byte Mata copy** (`fopen/fread/fwrite`) — no shell, no slash direction, no quoting, no console flashing per call, and a missing asset now errors loudly instead of splicing nothing. Output verified byte-identical to the shell version, and the battery now builds from asset and export directories with spaces on every run. No Windows-specific slashes were added anywhere; the one remaining Windows-only concession is in `sparkta2_open` (the `start` launcher), where cmd genuinely requires backslashes.
+A Windows user reported two failures: they had to hand-edit the package to flip `/` to `\` before assets would load, and builds broke whenever the project was stored under a spaced path (a Google Drive folder). Root cause for both: `sparkta2_appendfile` spliced the embedded JS/TopoJSON through the OS shell (`shell type` on Windows), and cmd both rejects forward-slash paths and mangles spaced-path quoting. v0.8.1 replaces the shell round-trip with a **byte-for-byte Mata copy** (`fopen/fread/fwrite`). The copy uses no shell and no quoting, does not depend on slash direction, and does not flash a console window on each call; a missing asset now stops with an error instead of splicing nothing. We verified that the output is byte-identical to the shell version's, and the battery now builds from asset and export directories with spaces on every run. No Windows-specific slashes were added anywhere; the one remaining Windows-only concession is in `sparkta2_open` (the `start` launcher), where cmd genuinely requires backslashes.
 
 ### What's new in v0.8.0 (2026-08-11)
 
-#### `dashtab()` — tabs as a first-class Stata option
+#### `dashtab()`: tabs as a first-class Stata option
 
 ```stata
 * One HTML file: a Counties tab and a School-districts tab, each its own geography
@@ -435,11 +435,11 @@ sparkta2 poverty_rate, id(geoid) name(name) type(choropleth)      ///
     export(county_vs_district.html) offline
 ```
 
-Stack your aggregation levels long (one `level` variable, one id column), and `dashtab(level)` splits them into tabs — the *whole figure* re-renders per tab: its own data, its own geography, its own legend quantiles, its own filters. Think of the hierarchy as: `over()` = subgroups inside one chart, `by()` = small multiples, **`dashtab()` = entirely different figures behind tabs**. Details: string or labeled-numeric variable, 2–10 levels in `levelsof` order, tab labels from the value labels. `dashtabstyle(buttons)` restyles the bar as pill "dashbuttons". For **sparkta pass-through** types the data never passes through sparkta2's renderer, so `dashtab()` errors there — instead render one file per level and compose with the new tabbed dashboard: `sparkta2_dashboard, files(...) titles(...) tabs export(...)`.
+Stack your aggregation levels long (one `level` variable, one id column), and `dashtab(level)` splits them into tabs. The *whole figure* re-renders per tab, with its own data, its own geography, its own legend quantiles, and its own filters. Think of the hierarchy as: `over()` = subgroups inside one chart, `by()` = small multiples, **`dashtab()` = entirely different figures behind tabs**. Details: string or labeled-numeric variable, 2 to 10 levels in `levelsof` order, tab labels from the value labels. `dashtabstyle(buttons)` restyles the bar as pill "dashbuttons". For **sparkta pass-through** types the data never passes through sparkta2's renderer, so `dashtab()` stops with an error there. Instead, render one file per level and combine them with the new tabbed dashboard: `sparkta2_dashboard, files(...) titles(...) tabs export(...)`.
 
-Under the hood every sparkta2 map now emits a `window.__SPARKTA2_TABS__` payload (a plain map is simply one tab with no bar) and a tab switch is a clean full re-render — distinct geographies are embedded once each and shared across tabs that reuse them.
+Under the hood every sparkta2 map now emits a `window.__SPARKTA2_TABS__` payload (a plain map is simply one tab with no bar) and a tab switch is a clean full re-render. Distinct geographies are embedded once each and shared across tabs that reuse them.
 
-#### `overlays()` — layer checkboxes, including client-side dissolve
+#### `overlays()`: layer checkboxes, including client-side dissolve
 
 ```stata
 * Comptroller-region outlines + state lines on top of a county choropleth
@@ -447,33 +447,33 @@ sparkta2 poverty_rate, id(fips) name(county) type(choropleth) ///
     overlays(region states) maplabels export(overlay.html) offline
 ```
 
-Each token becomes a checkbox in a new **Layers** section of the controls panel. A token naming a TopoJSON *object* (`states`, `nation`, or any object in a custom file) draws that object's boundary mesh above the data layer. A token naming a *variable in your data* triggers a **client-side dissolve**: the focused features are merged by the variable's value with `topojson.merge` in the browser, and the merged group outlines are drawn with the group name at each centroid — a QGIS-style dissolve with no extra shapefile, no GIS toolchain, driven entirely by a column in your dataset. Checkbox labels come from the `variable label`. On a GeoJSON geography such as `texas_districts.geojson`, a variable token still works (v0.8.13): the file has no shared arcs to merge, so the group outline is made with an SVG mask in place of a dissolve. An object token (`states`, `nation`) needs a TopoJSON file that has that object; on a GeoJSON geography `sparkta2` prints a note and leaves it out.
+Each token becomes a checkbox in a new **Layers** section of the controls panel. A token naming a TopoJSON *object* (`states`, `nation`, or any object in a custom file) draws that object's boundary mesh above the data layer. A token naming a *variable in your data* triggers a **client-side dissolve**: the focused features are merged by the variable's value with `topojson.merge` in the browser, and the merged group outlines are drawn with the group name at each centroid. This is a QGIS-style dissolve with no extra shapefile or GIS toolchain, driven entirely by a column in your dataset. Checkbox labels come from the `variable label`. On a GeoJSON geography such as `texas_districts.geojson`, a variable token still works (v0.8.13): the file has no shared arcs to merge, so the group outline is made with an SVG mask in place of a dissolve. An object token (`states`, `nation`) needs a TopoJSON file that has that object; on a GeoJSON geography `sparkta2` prints a note and leaves it out.
 
-#### `maplabels` — feature name labels
+#### `maplabels`: feature name labels
 
-`maplabels` prints each feature's `name()` at its centroid with a white halo, toggleable from the Layers section, and the labels **counter-scale against zoom** so they hold a constant on-screen size while the geometry scales — the familiar web-map behavior. `labelsize(#)` sets the base size (default 9). Practical up to a few hundred features; for the 1,016-district layer leave it off or subset first.
+`maplabels` prints each feature's `name()` at its centroid with a white halo, toggleable from the Layers section, and the labels **counter-scale against zoom** so they keep a constant on-screen size while the geometry scales, as in most web maps. `labelsize(#)` sets the base size (default 9). Practical up to a few hundred features; for the 1,016-district layer leave it off or subset first.
 
-#### `rasterimage()` — raster layers, and what they can and cannot be
+#### `rasterimage()`: raster layers, and what they can and cannot be
 
-What shipped: a **georeferenced image layer**. Give it any PNG/JPG/GIF/WebP plus `rasterbounds(west south east north)` in decimal degrees, and the image is base64-embedded into the HTML (still one self-contained offline file), drawn beneath the data layer at `rasteropacity()` (default 0.75), with its own Layers checkbox. This covers the satellite-composite / scanned-map / model-surface use cases — e.g. a Google Earth Engine export for the county window you're mapping.
+What shipped: a **georeferenced image layer**. Give it any PNG/JPG/GIF/WebP plus `rasterbounds(west south east north)` in decimal degrees, and the image is base64-embedded into the HTML (still one self-contained offline file), drawn beneath the data layer at `rasteropacity()` (default 0.75), with its own Layers checkbox. This covers the satellite-composite / scanned-map / model-surface use cases, such as a Google Earth Engine export for the county window you're mapping.
 
 Design notes and honest limitations (the "raster complications report"):
 
-1. **Projection.** The image is stretched between its projected NW/SE corners. Under `projection(mercator)` that is exact (web imagery is Web-Mercator). Under the default Texas-tuned Albers the vector graticule bends while the raster pixels stay straight, so alignment drifts toward the edges of large extents — a few km at Texas scale. Use `projection(mercator)` when raster alignment matters; treat Albers + raster as decorative. True client-side raster *reprojection* means per-pixel resampling (canvas/WebGL) — deliberately out of scope for a package whose output is one dependency-free file.
-2. **Tile basemaps (the leaflet look) are a different feature.** Slippy tiles require a tile CDN at *view time* (breaks the offline guarantee), Web-Mercator lock-in, zoom-level tile math (d3-tile), and attribution requirements. Feasible as an opt-in `basemap(tiles)` online-only mode — on the roadmap below, not in v0.8.0.
-3. **File size.** Base64 inflates the image by ~4/3. sparkta2 warns above 2 MB and refuses above 20 MB; downscale first (a 1200-px-wide JPEG at quality 70 is typically 150–400 KB and looks fine underneath a choropleth).
-4. **Stata plumbing.** Encoding uses Stata's built-in Python (stdlib `base64` only, no pip) — and only for `rasterimage()` callers; everything else remains Python-free.
+1. **Projection.** The image is stretched between its projected NW/SE corners. Under `projection(mercator)` that is exact (web imagery is Web-Mercator). Under the default Texas-tuned Albers the vector graticule bends while the raster pixels stay straight, so alignment drifts toward the edges of large extents (a few km at Texas scale). Use `projection(mercator)` when raster alignment matters; treat Albers + raster as decorative. True client-side raster *reprojection* means per-pixel resampling (canvas/WebGL), which is deliberately out of scope for a package whose output is one dependency-free file.
+2. **Tile basemaps (the leaflet look) are a different feature.** Slippy tiles require a tile CDN at *view time* (so the file no longer works offline), Web-Mercator lock-in, zoom-level tile math (d3-tile), and attribution requirements. Feasible as an opt-in `basemap(tiles)` online-only mode; it is on the roadmap below, not in v0.8.0.
+3. **File size.** Base64 inflates the image by ~4/3. sparkta2 warns above 2 MB and stops with an error above 20 MB; downscale first (a 1200-px-wide JPEG at quality 70 is typically 150 to 400 KB and looks fine underneath a choropleth).
+4. **Stata plumbing.** Encoding uses Stata's built-in Python (stdlib `base64` only, no pip), and only for `rasterimage()` calls; everything else remains Python-free.
 
 #### Other v0.8.0 changes
 
-- `sparkta2_dashboard, tabs` — tab bar + one visible section instead of the long scroll; iframes stay lazy-loaded and keep their state across switches.
+- `sparkta2_dashboard, tabs` shows a tab bar + one visible section instead of the long scroll; iframes stay lazy-loaded and keep their state across switches.
 - The v0.7.9 notes below (chart engine via `sparkta2_findfile, charts`, working `global sparkta2_remote_base`, local-path mirrors) are now in the shipped code.
 - Fixed in `sparkta2.sthlp`: SMCL directives that were split across line breaks rendered as literal `{cmd:...}` text in the help viewer.
 
 ### What's new in v0.7.7 (2026-06-26)
 
 - **Iframe auto-resize protocol.** Each sparkta2-native HTML page now embeds a tiny inline `<script>` that calls `window.parent.postMessage({type:'sparkta2-resize', height: H}, '*')` whenever the rendered content height changes (load, window resize, ResizeObserver, MutationObserver). Both `sparkta2_dashboard` wrappers and the webdoc2 demos ship a parent-side listener that grows each iframe to fit and sets `scrolling="no"`, so embedded outputs never get clipped behind a scrollbar.
-- **`data-skip-resize="1"` escape hatch.** Mark a single `<iframe>` with that HTML attribute and the parent listener will leave its height + scrolling untouched. Use this for sparkta / Chart.js pass-throughs whose pages do not emit the `sparkta2-resize` message — without the escape hatch, those iframes would be silently clipped at the wrapper's declared height; with it, they get a native scrollbar.
+- **`data-skip-resize="1"` escape hatch.** Mark a single `<iframe>` with that HTML attribute and the parent listener will leave its height + scrolling untouched. Use this for sparkta / Chart.js pass-throughs whose pages do not emit the `sparkta2-resize` message. Without the escape hatch, those iframes would be silently clipped at the wrapper's declared height; with it, they get a native scrollbar.
  
 
 - **Chart label policy.** New `wraplabel(auto | on | off)` option (synonyms `wrap` and `truncate`) plus `gutterwidth(N)` to override the left-margin gutter width. `auto` keeps long category names on one line when they fit, wraps to two lines otherwise, and truncates with an ellipsis if even two lines still overflow. Targets divbar / bar2 / line2 with long item text where the default gutter was clipping labels.
@@ -482,21 +482,21 @@ Design notes and honest limitations (the "raster complications report"):
 
 - **`tx2036style` option** (the authors' internal house style; off by default). Loads Montserrat (400/500/600/700 weights) from Google Fonts and tightens typography: heavy h1 weight, kerning, navy body text. SVG text deliberately stays on the system stack so `getComputedTextLength` measurements (used by divbar wrap, donut label suppression) stay stable across the async font load. Falls back to system sans-serif if offline.
 - **`zeroneutral` and `zerolabel()` options (v0.8.7, maps).** For a variable where an exact zero means "none" (installed capacity, say), `zeroneutral` draws zeros in neutral grey, computes the class breaks from the remaining values, and adds a legend key labeled by `zerolabel()` (default `Zero`). Off by default, so negative values and meaningful zeros are classified like any other value.
-- **`downloadpos(side | below | none)` option.** Moves the Export menu out of the side controls panel into a right-aligned footer under the chart, or hides it entirely. When `below` and no other controls live in the side panel, the layout collapses to a single column so the page no longer reserves the 240px sidebar — useful for narrow embeds and one-off figures.
-- **New helpfile example 9g+:** "Likert survey items, three ways" comparison — the same 9 Likert items rendered as Pew-style divbar (full distribution), sparkta2-native bar2 (% Agree summary), and sparkta-forwarded bar (Chart.js, % Agree), all combined.
+- **`downloadpos(side | below | none)` option.** Moves the Export menu out of the side controls panel into a right-aligned footer under the chart, or hides it entirely. When `below` and no other controls are in the side panel, the layout collapses to a single column so the page no longer reserves the 240px sidebar. This is useful for narrow embeds and one-off figures.
+- **New helpfile example 9g+:** "Likert survey items, three ways" comparison: the same 9 Likert items rendered as Pew-style divbar (full distribution), sparkta2-native bar2 (% Agree summary), and sparkta-forwarded bar (Chart.js, % Agree), all combined.
   
 - **Backward-compat rename.** sparkta2-native bar / line are now exposed as `type(bar2)` and `type(line2)`. `type(bar)` and `type(line)` continue to forward to `sparkta` unchanged so every pre-0.7.0 do-file using sparkta's bar/line syntax (multi-var, `stat()`, `fit()`, `over()` with stat=mean, ...) still works without edits.
-- Opt in to the D3-native versions (Export menu, `animate`, `datatable`, CSV download) by changing `type(bar)` to `type(bar2)` (and likewise `line` → `line2`). The native versions take simpler input — one numeric var with `name()`, optional `over()` for grouping/stacking.
-- `donut`, `divbar`, `barrace` keep their original names — there's no name collision with sparkta for those.
+- Opt in to the D3-native versions (Export menu, `animate`, `datatable`, CSV download) by changing `type(bar)` to `type(bar2)` (and likewise `line` → `line2`). The native versions take simpler input: one numeric var with `name()`, optional `over()` for grouping/stacking.
+- `donut`, `divbar`, `barrace` keep their original names; there's no name collision with sparkta for those.
 
 ### What's new in v0.7.0 (2026-06-26)
 
 - **Five new sparkta2-native non-map chart types.** All D3 v7, rendered by a new `sparkta2_chart_engine.js` and dispatched by `sparkta2_chart.ado`.
-  - `type(donut)` — ring chart, one slice per row. Center label shows the total.
-  - `type(bar2)` (v0.7.1 rename; was `bar` in v0.7.0) — vertical / horizontal bars; optional `over()` for grouped or `stacked` (+ `normalize`) variants.
-  - `type(line2)` (v0.7.1 rename; was `line` in v0.7.0) — multi-series line via `over(series)`; `y x` input; monotone-X curve.
-  - `type(divbar)` — **Pew-style diverging stacked bar** for Likert/survey items. Horizontal bars, wrapping long item text in the left margin, central zero baseline, direct % labels inside segments, net favourability column on the right, no bottom axis by default. Long-form input: `name(item) level(response) <share>`, with `levelorder()` to fix the level ordering.
-  - `type(barrace)` — animated bar chart race over `time()`, with play/pause/replay button.
+  - `type(donut)`: ring chart, one slice per row. Center label shows the total.
+  - `type(bar2)` (v0.7.1 rename; was `bar` in v0.7.0): vertical / horizontal bars; optional `over()` for grouped or `stacked` (+ `normalize`) variants.
+  - `type(line2)` (v0.7.1 rename; was `line` in v0.7.0): multi-series line via `over(series)`; `y x` input; monotone-X curve.
+  - `type(divbar)`: **Pew-style diverging stacked bar** for Likert/survey items. Horizontal bars, wrapping long item text in the left margin, central zero baseline, direct % labels inside segments, net favourability column on the right, no bottom axis by default. Long-form input: `name(item) level(response) <share>`, with `levelorder()` to fix the level ordering.
+  - `type(barrace)`: animated bar chart race over `time()`, with play/pause/replay button.
 
 ### What's new in v0.6.1 (2026-06-26)
 
@@ -514,7 +514,7 @@ Design notes and honest limitations (the "raster complications report"):
 
 ### What's new in v0.5.0
 
-- **Hexbin renderer fix.** v0.4.0's hexbin produced zero bins — d3-hexbin defaults to array-indexing the input but the engine pushes object points. Engine now sets explicit x/y accessors. All hexbin examples now render.
+- **Hexbin renderer fix.** v0.4.0's hexbin produced zero bins because d3-hexbin defaults to array-indexing the input but the engine pushes object points. Engine now sets explicit x/y accessors. All hexbin examples now render.
 - **Basemap projection fix.** Previously the projection was fit to the basemap layer (all 50 US states), so Texas-only maps appeared tiny in the corner and "reset zoom" exposed the whole US. The projection now always fits the focused layer; the basemap is drawn beneath at whatever extent.
 - **GeoJSON FeatureCollection support.** Engine accepts either a TopoJSON (with `objects`) or a GeoJSON `FeatureCollection` (with `features`). Drop a `<geo>.geojson` next to the ado and pass `geo(<name>)`.
 - **`texas_districts.geojson` bundled.** 1,016 Texas school district polygons built from the NCES EDGE SY2024-25 shapefile, simplified via Douglas-Peucker to 1.4 MB. Use `geo(texas_districts) idwidth(7)` with 7-digit LEAID ids.
@@ -526,7 +526,7 @@ Design notes and honest limitations (the "raster complications report"):
 
 ## Folder layout
 
-The repository is flat: the package files and the developer test files sit side by side at the top level. `net install` copies only the files listed in `sparkta2.pkg`.
+The repository is flat: the package files and the developer test files are side by side at the top level. `net install` copies only the files listed in `sparkta2.pkg`.
 
 ```
 sparkta2-stata-public/
@@ -561,30 +561,30 @@ sparkta2-stata-public/
 └── README.md
 ```
 
-## Roadmap — where sparkta2 goes next vs leaflet / QGIS-style web mapping
+## Roadmap: where sparkta2 goes next vs leaflet / QGIS-style web mapping
 
 sparkta2's lane is deliberate: **one Stata command → one dependency-free HTML file** that works offline (with the `offline` option), emailed, or dropped on GitHub Pages. Leaflet is a JS library you program; QGIS is a GIS you operate; sparkta2 is a *figure command*. The features below would close the most-noticed gaps without leaving that lane, roughly ordered by value-for-effort:
 
-1. ~~**Choropleth classification options**~~ — **shipped in v0.8.1** as `classes(quantile|jenks|equal|std)` + `breaks(numlist)`.
-2. ~~**Scale bar + north arrow**~~ — **shipped in v0.8.1** as `scalebar` + `northarrow` (the miles bar is zoom-aware).
-3. **Opt-in tile basemap mode** — `basemap(tiles)`: d3-tile + a Carto/OSM tile URL, forcing `projection(mercator)`, online-only by definition, with attribution baked in. The leaflet look for the cases where offline doesn't matter. (See the v0.8.0 raster notes for why this is separate from `rasterimage()`.)
-4. **GeoJSON export button** — an Export-menu item that downloads the focused layer *with the joined data values* as GeoJSON, so a sparkta2 map round-trips into QGIS/geopandas for print cartography.
-5. **Linked small multiples** — shared hover/zoom across `multiples` panels (d3 event bus; the panels already share state).
-6. **Fullscreen button** — the `requestFullscreen` one-liner every embedded map wants.
-7. **Vector simplification at build time** — optional Douglas-Peucker via topojson-simplify when a custom TopoJSON is oversized, keeping single-file outputs light.
-8. **PMTiles/vector-tile reading is the anti-goal** — that road leads to servers and toolchains; if a project needs it, it needs leaflet, and that's fine.
+1. ~~**Choropleth classification options**~~: **shipped in v0.8.1** as `classes(quantile|jenks|equal|std)` + `breaks(numlist)`.
+2. ~~**Scale bar + north arrow**~~: **shipped in v0.8.1** as `scalebar` + `northarrow` (the miles bar is zoom-aware).
+3. **Opt-in tile basemap mode**, `basemap(tiles)`: d3-tile + a Carto/OSM tile URL, forcing `projection(mercator)`, online-only by definition, with attribution baked in. This gives the leaflet look for cases where offline use doesn't matter. (See the v0.8.0 raster notes for why this is separate from `rasterimage()`.)
+4. **GeoJSON export button**: an Export-menu item that downloads the focused layer *with the joined data values* as GeoJSON, so a sparkta2 map round-trips into QGIS/geopandas for print cartography.
+5. **Linked small multiples**: shared hover/zoom across `multiples` panels (d3 event bus; the panels already share state).
+6. **Fullscreen button**: a one-line `requestFullscreen` call, useful for any embedded map.
+7. **Vector simplification at build time**: optional Douglas-Peucker via topojson-simplify when a custom TopoJSON is oversized, keeping single-file outputs light.
+8. **PMTiles/vector-tile reading is the anti-goal**: it requires servers and toolchains; if a project needs it, it needs leaflet, and that's fine.
 
 ## Returned values
 
 Maps and native charts:
 
-- `r(export)` — path of the written HTML
-- `r(type)` — resolved map or chart type
-- `r(geo)` — resolved `geo()` (maps only)
-- `r(n_rows)` — number of data rows actually written (summed across tabs with `dashtab()`)
-- `r(n_tabs)` — number of tabs rendered (1 without `dashtab()`)
+- `r(export)`: path of the written HTML
+- `r(type)`: resolved map or chart type
+- `r(geo)`: resolved `geo()` (maps only)
+- `r(n_rows)`: number of data rows actually written (summed across tabs with `dashtab()`)
+- `r(n_tabs)`: number of tabs rendered (1 without `dashtab()`)
 
-`sparkta2_dashboard` returns `r(export)`, `r(layout)` (`tabs` or `scroll`), and `r(n_files)`. Types handed to sparkta return whatever sparkta returns.
+`sparkta2_dashboard` returns `r(export)`, `r(layout)` (`tabs` or `scroll`), and `r(n_files)`. Types passed to sparkta return whatever sparkta returns.
 
 ## Version history
 
@@ -628,13 +628,13 @@ Live version demo gallery here: https://ericabooth.github.io/Sparkta2_Example_Si
 
 ## See also
 
-- [`sparkta`](https://github.com/fahad-mirza/sparkta_stata) — the chart engine this command wraps (Fahad Mirza)
-- [`spmap`](https://www.stata-journal.com/article.html?article=gr0008) — Maurizio Pisati's static Stata mapping package
-- [`geo2xy`](https://www.stata-journal.com/article.html?article=gr0067), [`shp2dta`](https://www.stata-journal.com/article.html?article=dm0094) — companion utilities for prepping geographic data in Stata
+- [`sparkta`](https://github.com/fahad-mirza/sparkta_stata): the chart engine this command wraps (Fahad Mirza)
+- [`spmap`](https://www.stata-journal.com/article.html?article=gr0008): Maurizio Pisati's static Stata mapping package
+- [`geo2xy`](https://www.stata-journal.com/article.html?article=gr0067), [`shp2dta`](https://www.stata-journal.com/article.html?article=dm0094): companion utilities for prepping geographic data in Stata
 - Eric's other Stata packages: [github.com/ericabooth](https://github.com/ericabooth)
 
 ## Author
 
 Eric A. Booth, Sr Researcher, Texas 2036 (eric.a.booth@gmail.com).
 
-Mapping renderer, dispatcher, dashboard helper, and all sparkta2-specific plumbing. When called with a non-map `type()`, `sparkta2` forwards to `sparkta` — credit for those chart types belongs entirely to Fahad Mirza.
+Mapping renderer, dispatcher, dashboard helper, and all sparkta2-specific plumbing. When called with a non-map `type()`, `sparkta2` forwards to `sparkta`; credit for those chart types belongs entirely to Fahad Mirza.

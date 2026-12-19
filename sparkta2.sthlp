@@ -34,7 +34,7 @@ Install {cmd:sparkta} separately if you intend to use those chart types.{p_end}
 
 {pstd}
 {bf:Note on}{cmd: bar }{bf:vs}{cmd: bar2}{bf:.}  v0.7.1 keeps {cmd:type(bar)}
-and {cmd:type(line)} forwarding to sparkta unchanged -- every pre-0.7.0
+and {cmd:type(line)} forwarding to sparkta unchanged, so every pre-0.7.0
 do-file using sparkta's bar/line syntax (multi-var, {cmd:stat()},
 {cmd:fit()}, {cmd:over()} with stat=mean, ...) still works without edits.
 The new D3-native versions are exposed as {cmd:type(bar2)} and
@@ -103,13 +103,13 @@ for them, and you do not need them.  To get the previous look, add
 {help sparkta2##housestyle:Colors and the internal house style}.
 
 {pstd}
-{bf:New in v0.8.0.}  Native map and chart types gain {cmd:dashtab()} --
+{bf:New in v0.8.0.}  Native map and chart types gain {cmd:dashtab()}:
 higher-order tabs that render one full output per level of a variable,
 switched by a tab bar above the chart.  Native map types also gain
 overlay layers ({cmd:overlays()}, {cmd:maplabels}, {cmd:rasterimage()})
 drawn above or below the data layer, each toggleable from a new "Layers"
 controls section.  {cmd:sparkta2_dashboard} gains a {cmd:tabs} option for
-a tabbed page layout -- the composition path for sparkta pass-through
+a tabbed page layout; use it to combine sparkta pass-through
 charts, which cannot use native {cmd:dashtab()}.  See
 {it:Higher-order tabs, overlays, and raster underlays (v0.8.0)} and
 examples 9k-9m below.
@@ -136,13 +136,13 @@ and a north arrow.  {cmd:overlaycolors()}, {cmd:overlaywidths()}, and
 {cmd:overlaydash()} style each {cmd:overlays()} token individually.
 When {cmd:xlabel()} / {cmd:ylabel()} are not given, they now default to
 the {bf:variable label} of the mapped variable(s) (then the varname as
-before) -- so legends, mode-toggle buttons, and tooltips read
+before), so legends, mode-toggle buttons, and tooltips show
 "Poverty rate (%)" instead of "poverty_rate".  The same applies to the
 native chart types' axis labels.  See example 9o below.
 
 {pstd}
 {bf:line2 axis order (read this before a line chart).}  For
-{cmd:type(line2)} the varlist is {it:y x} -- name the {bf:vertical}
+{cmd:type(line2)} the varlist is {it:y x}: name the {bf:vertical}
 (measure) variable {bf:first} and the {bf:horizontal} variable
 {bf:second}, e.g. {cmd:sparkta2 generation month, type(line2)} draws
 generation up the vertical axis against month across the horizontal.
@@ -155,10 +155,10 @@ the defaults so a line chart is correctly titled with or without them.
 
 {pstd}
 {bf:Robustness (v0.8.1).}  v0.8.1 removed the package's only shell
-dependency -- embedded assets are now spliced byte-for-byte in Mata
+dependency: embedded assets are now spliced byte-for-byte in Mata
 rather than via the OS shell, which fixes two Windows failures reported
 in the wild (cmd's {cmd:type} rejecting forward-slash paths, and paths
-with spaces -- OneDrive / Google Drive folders -- breaking cmd quoting).
+with spaces, such as OneDrive or Google Drive folders, breaking cmd quoting).
 Outputs are byte-identical to before; sparkta2 now runs from spaced
 paths on every OS, and this is exercised by the test battery.
 
@@ -195,7 +195,7 @@ Native charts (handled by sparkta2 directly, v0.7.0+):
 {p_end}
 
 {p 8 16 2}
-Other charts (handed to sparkta, in the syntax the installed sparkta expects):
+Other charts (passed to sparkta, in the syntax the installed sparkta expects):
 {p_end}
 {p 8 16 2}
 {cmd:sparkta2} {it:charttype} {it:varlist} [{cmd:,} {it:sparkta_options}]
@@ -232,7 +232,7 @@ goes to sparkta and prints a note suggesting {cmd:type(map)}.  A relative
 {cmd:export()} path is passed to sparkta as a full path in the working folder.  To force one syntax, set
 {cmd:global sparkta2_sparkta_syntax new} or {cmd:old}; any other value is
 ignored with a note.  {cmd:coefplot}, {cmd:eventstudy}, and
-{cmd:marginsplot} need sparkta 3.6.0 or later, and {cmd:sparkta2} says so
+{cmd:marginsplot} need sparkta 3.6.0 or later, and {cmd:sparkta2} prints a note saying so
 when an older sparkta is installed.  When a sparkta call fails and more
 than one {cmd:sparkta.ado} or {cmd:sparkta.jar} is on the adopath,
 {cmd:sparkta2} lists the copies, since an ado from one version loading the
@@ -272,7 +272,7 @@ Map {cmd:type()} values:
 {synopt :{cmd:name(}{it:varname}{cmd:)}}display name for tooltips and the search box{p_end}
 {synopt :{cmd:geo(}{it:string}{cmd:)}}geography label; chooses {it:<geo>_counties.topojson}. Default {bf:texas}{p_end}
 {synopt :{cmd:layer(}{it:string}{cmd:)}}topojson object to render: {bf:counties} (default), {bf:states}, {bf:nation}, {bf:zctas}, {bf:tracts}, {bf:auto}{p_end}
-{synopt :{cmd:idwidth(}{it:#}{cmd:)}}zero-pad width for short {cmd:id()} values; default 5. Ids longer than this width are written verbatim — no truncation.{p_end}
+{synopt :{cmd:idwidth(}{it:#}{cmd:)}}zero-pad width for short {cmd:id()} values; default 5. Ids longer than this width are written verbatim, without truncation.{p_end}
 {synopt :{cmd:lat(}{it:varname}{cmd:)}}numeric latitude (required for {cmd:type(points)}; optional for {cmd:type(hexbin)}){p_end}
 {synopt :{cmd:lon(}{it:varname}{cmd:)}}numeric longitude{p_end}
 
@@ -281,7 +281,7 @@ Map {cmd:type()} values:
 {synopt :{cmd:scheme(}{it:string}{cmd:)}}bivariate: {bf:rdbu|bupu|gnbu|puor}; sequential: {bf:blues|reds|greens|oranges|purples|greys|viridis|magma|inferno|plasma|cividis}; diverging (diff and ratio modes): {bf:rdbu|brbg|puor|rdylbu}.  Maps default to {bf:rdbu} (bivariate) or {bf:blues}; another name prints a note and the map uses its default.  Native charts take the sequential and diverging names plus two categorical palettes: {bf:tableau10} (neutral; ten colors, extended by interpolation past ten categories) and {bf:tx2036} (the authors' internal house palette, used only on request).  {cmd:type(donut)} defaults to {bf:tableau10}, {cmd:divbar} to {bf:rdbu}, and the other charts to {bf:blues}; an unknown name prints a note and the chart uses its default.{p_end}
 {synopt :{cmd:bins(}{it:#}{cmd:)}}quantile bins per axis (bivariate); 2-5, default 3.  A value outside 2-5 is moved to the nearer end with a note.{p_end}
 {synopt :{cmd:classes(}quantile{c |}jenks{c |}equal{c |}std{cmd:)}}how choropleth/bivariate/hexbin values are binned (v0.8.1); default {bf:quantile} (unchanged from every earlier version). {bf:jenks} = Fisher-Jenks natural breaks; {bf:equal} = equal intervals over [min,max]; {bf:std} = one-standard-deviation steps centered on the mean. Applies to the bivariate x/y axis scales, the x/y single-measure modes, and hexbin aggregates; the diff and ratio modes keep their symmetric diverging scales regardless.{p_end}
-{synopt :{cmd:breaks(}{it:numlist}{cmd:)}}2 to 8 explicit ascending cutpoints for single-measure classifications -- choropleth x/y modes and hexbin (v0.8.1). Number of classes = number of cuts + 1. Cannot be combined with {cmd:type(bivariate)} (r(198): use {cmd:classes()} there) nor with a non-quantile {cmd:classes()} (r(198): specify one or the other). Legend rows show the cut values.{p_end}
+{synopt :{cmd:breaks(}{it:numlist}{cmd:)}}2 to 8 explicit ascending cutpoints for single-measure classifications (choropleth x/y modes and hexbin; v0.8.1). Number of classes = number of cuts + 1. Cannot be combined with {cmd:type(bivariate)} (r(198): use {cmd:classes()} there) nor with a non-quantile {cmd:classes()} (r(198): specify one or the other). Legend rows show the cut values.{p_end}
 {synopt :{cmd:basemap}}draw a faded states/nation outline behind the focused features (background-map style){p_end}
 {synopt :{cmd:linecolor(}{it:color}{cmd:)}}focused-layer border color (any CSS color); default white (v0.8.2){p_end}
 {synopt :{cmd:linewidth(}{it:#}{cmd:)}}focused-layer border width in SVG px; default 0.45 (v0.8.2){p_end}
@@ -311,13 +311,13 @@ Map {cmd:type()} values:
 {synopt :{cmd:nozoom}}disable pan, zoom, and click-to-zoom{p_end}
 {synopt :{cmd:swapbutton}}include a "Swap axes" button (bivariate / diff / ratio){p_end}
 {synopt :{cmd:download}}include an "Export" menu (PNG, SVG, Print to PDF){p_end}
-{synopt :{cmd:downloadpos(}{it:string}{cmd:)}}{cmd:side}|{cmd:below}|{cmd:none} -- Export menu placement (v0.7.2){p_end}
+{synopt :{cmd:downloadpos(}{it:string}{cmd:)}}{cmd:side}|{cmd:below}|{cmd:none}: Export menu placement (v0.7.2){p_end}
 {synopt :{cmd:datatable}}add "Download CSV" + "View data table" to the Export menu{p_end}
 {synopt :{cmd:animate}}fade map features in when the chart scrolls into view{p_end}
 {synopt :{cmd:tx2036style}}{it:internal}: the authors' house style (house page colors + Montserrat font); off by default.  See {help sparkta2##housestyle:Colors and the internal house style}{p_end}
 {synopt :{cmd:zeroneutral}}maps: draw exact zeros in neutral grey and leave them out of the class breaks, for variables where zero means "none" (v0.8.7; off by default){p_end}
 {synopt :{cmd:zerolabel(}{it:string}{cmd:)}}legend text for those zeros; default {cmd:Zero} ({cmd:Zero in both} on bivariate maps){p_end}
-{synopt :{cmd:wraplabel(}{it:string}{cmd:)}}{cmd:auto}|{cmd:on}|{cmd:off} -- category-label wrap policy (v0.7.3; for {cmd:bar2}/{cmd:divbar}){p_end}
+{synopt :{cmd:wraplabel(}{it:string}{cmd:)}}{cmd:auto}|{cmd:on}|{cmd:off}: category-label wrap policy (v0.7.3; for {cmd:bar2}/{cmd:divbar}){p_end}
 {synopt :{cmd:gutterwidth(}{it:#}{cmd:)}}explicit left-margin width in px for horizontal category labels (v0.7.3){p_end}
 {synopt :{cmd:projection(}{it:string}{cmd:)}}{cmd:albers_usa}|{cmd:albers_tx}|{cmd:albers}|{cmd:mercator}; default is auto by {cmd:geo()}{p_end}
 {synopt :{cmd:rotate(}{it:lambda} [{it:phi}]{cmd:)}}override projection rotation in degrees{p_end}
@@ -330,7 +330,7 @@ Map {cmd:type()} values:
 {synopt :{cmd:horizontal}}horizontal bars ({cmd:bar2}){p_end}
 {synopt :{cmd:stacked}}stack the {cmd:over()} groups instead of placing them side by side ({cmd:bar2}){p_end}
 {synopt :{cmd:normalize}}scale each stack to 100% ({cmd:bar2} with {cmd:stacked}){p_end}
-{synopt :{cmd:directlabels}}print the value on each bar or slice.  Works on every bar variant (single, grouped, and stacked; horizontal and vertical), on {cmd:donut}, and on {cmd:divbar}, where it is on by default.  Stacked and diverging segments get a centred, contrast-aware label and segments too narrow to hold one are skipped, so the value stays available in the tooltip{p_end}
+{synopt :{cmd:directlabels}}print the value on each bar or slice.  Works on every bar variant (single, grouped, and stacked; horizontal and vertical), on {cmd:donut}, and on {cmd:divbar}, where it is on by default.  Stacked and diverging segments get a centred, contrast-aware label and segments too narrow to fit one are skipped, so the value stays available in the tooltip{p_end}
 {synopt :{cmd:innerradius(}{it:#}{cmd:)}}donut hole as a fraction of the outer radius; default 0.55{p_end}
 {synopt :{cmd:sorted(}{it:string}{cmd:)}}{cmd:ascending}{c |}{cmd:descending}{c |}{cmd:category} ordering of categories{p_end}
 {synopt :{cmd:level(}{it:varname}{cmd:)}}response-level variable ({cmd:divbar}; required){p_end}
@@ -351,9 +351,9 @@ Map {cmd:type()} values:
 
 {syntab :Overlays and raster underlays (v0.8.0)}
 {synopt :{cmd:overlays(}{it:tokens}{cmd:)}}checkbox-toggleable layers on top of the data layer: each token is a variable (client-side dissolve into labelled group boundaries) or a TopoJSON object name (boundary mesh){p_end}
-{synopt :{cmd:overlaycolors(}{it:list}{cmd:)}}CSS colors (named or #hex) for the overlay strokes: one value for all overlays or one per {cmd:overlays()} token in order; default #0f172a (v0.8.1). Requires {cmd:overlays()} -- r(198) without it.{p_end}
-{synopt :{cmd:overlaywidths(}{it:numlist}{cmd:)}}overlay stroke widths in SVG px, one for all or one per token; default 1.3 (v0.8.1). Widths hold their on-screen size while zooming. Requires {cmd:overlays()}.{p_end}
-{synopt :{cmd:overlaydash(}{it:list}{cmd:)}}{bf:solid} | {bf:dashed} | {bf:dotted} per token; default solid (v0.8.1). Dash patterns hold their on-screen scale under zoom. Requires {cmd:overlays()}.{p_end}
+{synopt :{cmd:overlaycolors(}{it:list}{cmd:)}}CSS colors (named or #hex) for the overlay strokes: one value for all overlays or one per {cmd:overlays()} token in order; default #0f172a (v0.8.1). Requires {cmd:overlays()}; without it, the command exits with r(198).{p_end}
+{synopt :{cmd:overlaywidths(}{it:numlist}{cmd:)}}overlay stroke widths in SVG px, one for all or one per token; default 1.3 (v0.8.1). Widths keep their on-screen size while zooming. Requires {cmd:overlays()}.{p_end}
+{synopt :{cmd:overlaydash(}{it:list}{cmd:)}}{bf:solid} | {bf:dashed} | {bf:dotted} per token; default solid (v0.8.1). Dash patterns keep their on-screen scale under zoom. Requires {cmd:overlays()}.{p_end}
 {synopt :{cmd:maplabels}}feature name labels at centroids, with a "Name labels" checkbox; regions-based types only (choropleth/bivariate){p_end}
 {synopt :{cmd:labelsize(}{it:#}{cmd:)}}label font size in SVG px; default 9{p_end}
 {synopt :{cmd:rasterimage(}{it:file}{cmd:)}}georeferenced raster image under the data layer, base64-embedded (PNG/JPG/GIF/WebP); requires {cmd:rasterbounds()} and Stata's Python integration{p_end}
@@ -365,7 +365,7 @@ Map {cmd:type()} values:
 {synopt :{cmd:title(}{it:string}{cmd:)}}{p_end}
 {synopt :{cmd:subtitle(}{it:string}{cmd:)}}{p_end}
 {synopt :{cmd:note(}{it:string}{cmd:)}}{p_end}
-{synopt :{cmd:xlabel(}{it:string}{cmd:)}}label for the {bf:horizontal} axis (and the x-measure in legends/tooltips). Default (v0.8.1): the variable label of the variable actually on that axis, then the varname -- used in legends, mode-toggle buttons, tooltips, and native chart axes. For {cmd:line2} the varlist is {it:y x} (see below), so the horizontal axis is the {bf:second} variable and {cmd:xlabel()} defaults from it (fixed v0.8.5).{p_end}
+{synopt :{cmd:xlabel(}{it:string}{cmd:)}}label for the {bf:horizontal} axis (and the x-measure in legends/tooltips). Default (v0.8.1): the variable label of the variable actually on that axis, then the varname; the label is used in legends, mode-toggle buttons, tooltips, and native chart axes. For {cmd:line2} the varlist is {it:y x} (see below), so the horizontal axis is the {bf:second} variable and {cmd:xlabel()} defaults from it (fixed v0.8.5).{p_end}
 {synopt :{cmd:ylabel(}{it:string}{cmd:)}}label for the {bf:vertical} axis (and the y-measure); same variable-label default. For {cmd:line2} the vertical axis is the {bf:first} variable, so {cmd:ylabel()} defaults from it (fixed v0.8.5).{p_end}
 {synopt :{cmd:export(}{it:path}{cmd:)}}output HTML path{p_end}
 {synopt :{cmd:offline}}embed D3 + topojson-client + d3-hexbin inline, so the page needs no internet to view.  Without {cmd:offline} those libraries load from cdn.jsdelivr.net when the page is opened.{p_end}
@@ -395,37 +395,37 @@ Stata option. The table below maps the option to the in-browser behavior.
 {synopt :{cmd:filters(varlist)}}Each variable becomes a dropdown. Selecting a value dims every county whose value differs (it keeps its outline but goes to light grey).{p_end}
 {synopt :{cmd:sliders(varlist)}}Each variable becomes a dual-handle range slider. Dragging the handles dims counties whose value lies outside the range.{p_end}
 {synopt :{cmd:search}}Adds a text input. Typing dims counties whose {cmd:name()} doesn't contain the typed substring (case-insensitive).{p_end}
-{synopt :{cmd:counties(fips_list)}}Counties not in the list are not embedded at all — they don't render, even as grey.{p_end}
-{synopt :{cmd:[if] [in]}}Same effect as {cmd:counties()} but expressed as a Stata logical condition. Excluded rows don't ship.{p_end}
+{synopt :{cmd:counties(fips_list)}}Counties not in the list are not embedded at all, so they don't render, even as grey.{p_end}
+{synopt :{cmd:[if] [in]}}Same effect as {cmd:counties()} but expressed as a Stata logical condition. Excluded rows are not embedded.{p_end}
 {synopt :{cmd:zoomto(fips_list)}}On page load, the projection is auto-zoomed to the bounding box of the listed features.{p_end}
 {synopt :{it:default (no} {cmd:nozoom}{it:)}}Mouse wheel zooms in/out. Drag pans. {bf:Clicking a feature} zooms the map to that feature's bounding box. {bf:Double-clicking} the map resets to the initial view. A {bf:Reset zoom} button appears in the controls panel.{p_end}
-{synopt :{cmd:nozoom}}All of the above are disabled — the map renders statically. Use for slide exports.{p_end}
+{synopt :{cmd:nozoom}}All of the above are disabled, and the map renders statically. Use for slide exports.{p_end}
 {synopt :{cmd:swapbutton}}A "Swap axes (X ⇄ Y)" button appears. Clicking flips the variable assignment for bivariate/diff/ratio.{p_end}
 {synopt :{cmd:download}}An "Export" dropdown appears with {bf:Download PNG} (full SVG rasterised, all panels at 2x), {bf:Download SVG} (live SVG with inlined CSS), and {bf:Print to PDF{c 133}} (opens the browser print dialog with a print-only stylesheet that hides the controls panel and tooltip).{p_end}
-{synopt :{cmd:datatable}}Extends the Export menu with {bf:Download CSV} (every row currently embedded, including {cmd:tooltipvars()}, with the original Stata variable names) and {bf:View data table} (a collapsible scrollable HTML table beneath the chart showing the rows that pass the active filters/sliders/search; capped at 500 visible rows for performance — use CSV for the full set).{p_end}
-{synopt :{cmd:animate}}On first paint, the map is invisible; an IntersectionObserver fires when the chart scrolls into view and the features fade in over ~450ms with a small per-feature stagger. One-shot — does not re-trigger on subsequent scrolls.{p_end}
+{synopt :{cmd:datatable}}Extends the Export menu with {bf:Download CSV} (every row currently embedded, including {cmd:tooltipvars()}, with the original Stata variable names) and {bf:View data table} (a collapsible scrollable HTML table beneath the chart showing the rows that pass the active filters/sliders/search; capped at 500 visible rows for performance; use CSV for the full set).{p_end}
+{synopt :{cmd:animate}}On first paint, the map is invisible; an IntersectionObserver fires when the chart scrolls into view and the features fade in over ~450ms with a small per-feature stagger. The animation runs once and does not re-trigger on subsequent scrolls.{p_end}
 {synopt :{cmd:downloadpos()}}Places the Export menu either in the side controls panel ({cmd:side}, default), in a right-aligned footer below the chart ({cmd:below}), or hides it entirely ({cmd:none}).  When set to {cmd:below} and there are no other controls (no filters, sliders, modes, search), the side panel collapses entirely so the page doesn't reserve the 240px sidebar.{p_end}
 {synopt :{cmd:tx2036style}}{it:Internal house style, off by default.}  Switches the page colors to the authors' house colors, loads Montserrat from Google Fonts as the HTML body font, and tightens typography (heavy h1 weight, kerning).  SVG text stays on the system stack so {cmd:getComputedTextLength} measurements (used by divbar wrap, donut label suppression) stay stable across the async font load, and the page falls back to a system sans-serif if the font cannot load.  Add {cmd:scheme(tx2036)} on a native chart for the house palette as well.{p_end}
 {synopt :{cmd:wraplabel()}}Controls how long category labels render on {cmd:type(bar2)} (horizontal) and {cmd:type(divbar)}.  {cmd:auto} (default for bar2) wraps when the longest label exceeds ~28 characters.  {cmd:on} (default for divbar; aliased {cmd:wrap}) always wraps to a multi-line block.  {cmd:off} (aliased {cmd:truncate}) renders a single line and truncates with a Unicode ellipsis (...) when a label exceeds the gutter width.  No effect on the other chart types or on vertical bars.{p_end}
 {synopt :{cmd:gutterwidth()}}Override the left-margin width in pixels for the category-label gutter on horizontal {cmd:bar2} and on {cmd:divbar}.  Default depends on context: 160 (bar2 no-wrap), 300 (bar2 wrap), 300 (divbar).  Useful for tight grid embeds where you want to trade wrap fidelity for a narrower chart.{p_end}
-{synopt :{cmd:projection()}}Picks the d3 projection.  Default is auto: {cmd:geo(texas)} and other Texas files such as {cmd:geo(texas_districts)} (any name that starts with {cmd:texas_} or {cmd:tx_}) -> {bf:albers_tx} (Texas-tuned d3.geoAlbers, v0.7.8: rotate=[101.5,0], center=[0,31.5], parallels=[27.5,36.5]); {cmd:geo(us)} or {cmd:layer(states|nation)} -> {bf:albers_usa} (the d3.geoAlbersUsa composite with AK/HI insets); any other geography gets an Albers projection centered on its own features (v0.8.13; before that, {bf:albers_usa}, which tilts a region away from the middle of the country), unless it spans most of the country, in which case {bf:albers_usa} is kept.  Explicit values: {bf:albers_usa}, {bf:albers_tx}, {bf:albers} (generic Albers — use with {cmd:rotate()}/{cmd:parallels()}/{cmd:center()} to tune), {bf:mercator}.  {bf:Note:} v0.7.8 retunes the {bf:albers_tx} preset so the panhandle's top edge renders horizontally flat (central meridian at the panhandle's longitudinal midpoint -101.5{c 176}; upper standard parallel at the panhandle latitude 36.5{c 176}).  The original v0.6.1 fix (rotate=[99,0], parallels=[27.5,35.5]) reduced the {bf:albers_usa} ~3.3{c 176} lean to ~1.3{c 176}; v0.7.8 takes it to ~0{c 176}.  Pass {cmd:projection(albers_usa)} to restore the pre-0.6.1 composite look exactly, or {cmd:rotate(99) parallels(27.5 35.5)} on top of {cmd:projection(albers_tx)} to recover the v0.6.1 look.{p_end}
+{synopt :{cmd:projection()}}Picks the d3 projection.  Default is auto: {cmd:geo(texas)} and other Texas files such as {cmd:geo(texas_districts)} (any name that starts with {cmd:texas_} or {cmd:tx_}) -> {bf:albers_tx} (Texas-tuned d3.geoAlbers, v0.7.8: rotate=[101.5,0], center=[0,31.5], parallels=[27.5,36.5]); {cmd:geo(us)} or {cmd:layer(states|nation)} -> {bf:albers_usa} (the d3.geoAlbersUsa composite with AK/HI insets); any other geography gets an Albers projection centered on its own features (v0.8.13; before that, {bf:albers_usa}, which tilts a region away from the middle of the country), unless it spans most of the country, in which case {bf:albers_usa} is kept.  Explicit values: {bf:albers_usa}, {bf:albers_tx}, {bf:albers} (generic Albers; use with {cmd:rotate()}/{cmd:parallels()}/{cmd:center()} to tune), {bf:mercator}.  {bf:Note:} v0.7.8 retunes the {bf:albers_tx} preset so the panhandle's top edge renders horizontally flat (central meridian at the panhandle's longitudinal midpoint -101.5{c 176}; upper standard parallel at the panhandle latitude 36.5{c 176}).  The original v0.6.1 fix (rotate=[99,0], parallels=[27.5,35.5]) reduced the {bf:albers_usa} ~3.3{c 176} lean to ~1.3{c 176}; v0.7.8 takes it to ~0{c 176}.  Pass {cmd:projection(albers_usa)} to restore the pre-0.6.1 composite look exactly, or {cmd:rotate(99) parallels(27.5 35.5)} on top of {cmd:projection(albers_tx)} to recover the v0.6.1 look.{p_end}
 {synopt :{cmd:rotate() parallels() center()}}Numeric overrides applied on top of the chosen preset.  {cmd:rotate(}{it:lambda}{cmd:)} or {cmd:rotate(}{it:lambda phi}{cmd:)} sets the projection rotation in degrees.  {cmd:parallels(}{it:p1 p2}{cmd:)} sets the two Albers standard parallels in degrees.  {cmd:center(}{it:lon lat}{cmd:)} sets the projection center in degrees.  These have no effect under {cmd:projection(albers_usa)} because the composite projection does not expose them.{p_end}
 {synopt :{cmd:tooltipvars(varlist)}}Each listed variable becomes a labelled row in the tooltip table when hovering over a county/ZIP/state. Labels use {cmd:variable label} when present.{p_end}
 {synopt :{cmd:basemap}}A faded {bf:states} (or {bf:nation}) outline is drawn behind the focused features and remains visible at every zoom level.{p_end}
 {synopt :{cmd:hexradius() hexstat()}}Active only for {cmd:type(hexbin)}. Hovering a hex shows its aggregate value and a sample of the points it contains.{p_end}
 {synopt :{cmd:pointsize()}}Active only for {cmd:type(points)}. Hovering a circle shows the underlying ZIP/feature record.{p_end}
-{synopt :{cmd:dashtab()}}A tab strip renders above the output -- one tab per level of the variable, labelled by the string value / value label.  Clicking a tab swaps in that level's full map or chart.  {cmd:dashtabstyle(buttons)} restyles the underline strip as pill buttons.{p_end}
+{synopt :{cmd:dashtab()}}A tab strip renders above the output, with one tab per level of the variable, labelled by the string value / value label.  Clicking a tab swaps in that level's full map or chart.  {cmd:dashtabstyle(buttons)} restyles the underline strip as pill buttons.{p_end}
 {synopt :{cmd:overlays() maplabels rasterimage()}}A new {bf:Layers} section appears in the controls panel: one checkbox per overlay (labelled by the variable label or object name), a {bf:Name labels} checkbox for {cmd:maplabels}, and a checkbox for the raster underlay (named by {cmd:rasterlabel()}).  {cmd:maplabels} text counter-scales against pan/zoom so its on-screen size stays constant.{p_end}
 {synopt :Mode toggle (auto)}If two or more modes are allowed, a button row appears.  Click a button to switch the active mode.  Disabled when {cmd:multiples} is on.{p_end}
 {synoptline}
 
 
-{title:Data prep — getting your data into the right shape}
+{title:Data prep: getting your data into the right shape}
 
 {pstd}
 {bf:Three columns are always required:} an {cmd:id} (county FIPS, ZIP, state
-FIPS, …), at least one numeric measure to color by, and — if you want
-readable hover text — a {cmd:name} variable.  Beyond that, prep needs differ
+FIPS, …), at least one numeric measure to color by, and, if you want
+readable hover text, a {cmd:name} variable.  Beyond that, prep needs differ
 by map type:
 
 {phang}
@@ -434,7 +434,7 @@ by map type:
 to {cmd:idwidth()}. For Texas counties that means 5-digit FIPS; pad to 5
 with {cmd:tostring fips, replace force format("%05.0f")} or pass the
 numeric var and let sparkta2 do it.  Pre-aggregate to one row per feature
-({cmd:collapse (mean) value, by(fips)}) — duplicate rows overwrite each
+({cmd:collapse (mean) value, by(fips)}); duplicate rows overwrite each
 other silently in the embedded data array.  Missing values render as
 {bf:no data} (grey); use {cmd:[if] !missing(value)} if you want to drop
 them entirely.
@@ -449,7 +449,7 @@ geography (county outline shows beneath the points).
 
 {phang}
 {bf:hexbin}{break}
-Two modes. If you pass {cmd:lat()} and {cmd:lon()}, each row is one point
+There are two modes. If you pass {cmd:lat()} and {cmd:lon()}, each row is one point
 and the hex aggregation runs over the lat/lon set (used for ZIP-level data
 in the bundled demo).  If you don't pass lat/lon, the engine falls back to
 the feature centroids of {cmd:layer()} and aggregates the value bound to
@@ -458,10 +458,10 @@ aggregator; default {bf:mean}.
 
 {phang}
 {bf:Categorical filters and labelled numerics}{break}
-{cmd:filters(varlist)} understands two shapes: a string variable, or a
+{cmd:filters(varlist)} accepts two shapes: a string variable, or a
 numeric variable with a value label.  Pass {cmd:label define} +
 {cmd:label values} on your numeric region/category codes BEFORE calling
-sparkta2 — the dropdown shows the value label, not the raw number.
+sparkta2; the dropdown shows the value label, not the raw number.
 Without a value label, numeric codes are displayed as raw numbers.
 Multi-word string
 values like {bf:"Middle / Jr. High"} are preserved as single dropdown
@@ -495,7 +495,8 @@ degrees-minutes).
 
 {pstd}
 {cmd:sparkta2} ships Texas-centric assets, but the engine itself is
-geography-agnostic.  Two paths to map something other than Texas counties:
+geography-agnostic.  To map something other than Texas counties, use one of
+the two approaches below.
 
 {phang}
 {bf:Reuse the bundled topojson at a different layer.}{break}
@@ -510,7 +511,7 @@ for a state-level hexbin variant.
 {bf:Add a new geography.}{break}
 Drop a {bf:<geo>_counties.topojson} file next to the ado files and pass
 {cmd:geo(<geo>)}.  The file should be a TopoJSON (not GeoJSON) with at
-least one object — the engine picks the first one unless you specify
+least one object; the engine picks the first one unless you specify
 {cmd:layer()}. Pipeline:
 
 {phang2}1.  Download a shapefile (US Census TIGER for US geographies; Natural
@@ -534,37 +535,37 @@ the same topojson; {cmd:basemap} will pick them up automatically.
 
 {pstd}
 For US-wide work outside Texas, the bundled topojson is sufficient via the
-{cmd:layer(states)} trick — see the bonus examples below.
+{cmd:layer(states)} trick; see the bonus examples below.
 
 
-{title:Projection tuning -- Texas-tuned Albers and how to override it}
+{title:Projection tuning: Texas-tuned Albers and how to override it}
 
 {pstd}
 sparkta2 ships with three projection presets and an unspecified-Albers
 escape hatch:
 
-{phang}1. {bf:albers_usa} -- the d3.geoAlbersUsa composite with AK/HI insets.
+{phang}1. {bf:albers_usa}: the d3.geoAlbersUsa composite with AK/HI insets.
 Default for {cmd:geo(us)} and for any {cmd:layer(states|nation)} call.
 Optimized for CONUS; centers near Kansas with parallels (29.5{c 176}, 45.5{c 176}).{p_end}
 
-{phang}2. {bf:albers_tx} -- a Texas-tuned d3.geoAlbers preset.  Default for
+{phang}2. {bf:albers_tx}: a Texas-tuned d3.geoAlbers preset.  Default for
 {cmd:geo(texas)}.  Currently (v0.7.8): {bf:rotate=[101.5,0]},
 {bf:parallels=[27.5,36.5]}, {bf:center=[0,31.5]}.{p_end}
 
-{phang}3. {bf:mercator} -- d3.geoMercator.  Useful for web-tile interop.
+{phang}3. {bf:mercator}: d3.geoMercator.  Useful for web-tile interop.
 Produces a noticeable upward bulge in Texas because Mercator's polar
 distortion grows quickly above ~30{c 176} N.{p_end}
 
-{phang}4. {bf:albers} -- a generic d3.geoAlbers with default settings.  Pair
+{phang}4. {bf:albers}: a generic d3.geoAlbers with default settings.  Pair
 with {cmd:rotate()}/{cmd:parallels()}/{cmd:center()} for arbitrary tuning.{p_end}
 
 {pstd}
 {bf:Why the v0.7.8 retuning.}  d3.geoAlbersUsa was used for every layer
 including {cmd:geo(texas)} prior to v0.6.1, producing a ~3.3{c 176} downward
 lean on the panhandle's top edge.  v0.6.1 introduced {bf:albers_tx} with
-{bf:rotate=[99,0]}, {bf:parallels=[27.5,35.5]} -- this cut the lean to ~1.3{c 176}
+{bf:rotate=[99,0]}, {bf:parallels=[27.5,35.5]}, which cut the lean to ~1.3{c 176}
 but didn't eliminate it.  v0.7.8 retunes to {bf:rotate=[101.5,0]},
-{bf:parallels=[27.5,36.5]} -- the lean is now 0.0{c 176} (panhandle top edge
+{bf:parallels=[27.5,36.5]}, and the lean is now 0.0{c 176} (the panhandle top edge
 renders perfectly horizontal).
 
 {pstd}
@@ -590,8 +591,8 @@ v0.7.8 albers_tx values exactly.
 {pstd}
 {bf:Trade-off.}  Shifting the central meridian 2.5{c 176} west of the state's
 longitudinal centroid (-99.5{c 176}) means {bf:East Texas} longitude lines
-tilt slightly more from vertical -- Sabine Pass (-93.5{c 176} W) sits 8{c 176} east
-of CM instead of the 5.5{c 176} it sat at under v0.6.1.  At Texas scale this
+tilt slightly more from vertical: Sabine Pass (-93.5{c 176} W) is 8{c 176} east
+of CM instead of 5.5{c 176} under v0.6.1.  At Texas scale this
 is visually negligible, but a close compare against an albers_usa
 rendering of the same data will show East Texas counties subtly rotated.
 
@@ -624,7 +625,7 @@ so a school-district map leaned unless {cmd:projection(albers_tx)} was
 given.{p_end}
 
 {phang}2. The {cmd:layer()} value.  {cmd:layer(states|nation)} forces
-albers_usa regardless of {cmd:geo()} -- so a {cmd:geo(texas) layer(states)}
+albers_usa regardless of {cmd:geo()}, so a {cmd:geo(texas) layer(states)}
 call uses albers_usa, not albers_tx.{p_end}
 
 {phang}3. Any explicit {cmd:projection() / rotate() / parallels() / center()}
@@ -647,15 +648,15 @@ the output.  {it:varname} is a string or labeled-numeric variable with
 2-10 levels; tabs appear in {cmd:levelsof} order and take their labels
 from the string value / value label.  Rows with a missing {cmd:dashtab()}
 value appear on no tab.  {cmd:dashtab()} cannot be combined with
-{cmd:counties()}, and is not available for sparkta pass-through types --
-the dispatcher errors and points at {cmd:sparkta2_dashboard}'s new
+{cmd:counties()}, and is not available for sparkta pass-through types;
+the dispatcher exits with an error that points to {cmd:sparkta2_dashboard}'s new
 {cmd:tabs} option instead (see example 9m).
 
 {pstd}
 {bf:Per-tab geometry.}  {cmd:dashtabgeo()} and {cmd:dashtablayer()} take
 pipe-separated values in {cmd:levelsof} order; empty entries fall back to
 {cmd:geo()} / {cmd:layer()}.  {cmd:dashtabidwidth()} takes space-separated
-widths.  This is what lets one HTML hold counties {bf:and} school
+widths.  This is how one HTML file can show counties {bf:and} school
 districts: {cmd:dashtab(level) dashtabgeo(texas|texas_districts) dashtabidwidth(5 7)}.
 {cmd:dashtabstyle(buttons)} swaps the underline tab strip (the default,
 {cmd:dashtabstyle(tabs)}) for pill buttons ("dashbuttons").
@@ -679,8 +680,8 @@ own checkbox in a new "Layers" controls section.  Each space-separated
 token is either:
 
 {phang2}o  a {bf:variable} in the data: the focused features are dissolved
-client-side by that variable's value ({cmd:topojson.merge} in the browser
--- no extra shapefile needed) and drawn as labelled group boundaries.
+client-side by that variable's value ({cmd:topojson.merge} in the browser;
+no extra shapefile needed) and drawn as labelled group boundaries.
 For example, {cmd:overlays(region)} draws Comptroller-region outlines
 with region names on top of a county choropleth.  The checkbox label is
 the variable label.{p_end}
@@ -694,9 +695,9 @@ only counts as a variable when a variable of exactly that name exists
 {bf:Highlight layers.}  A dissolve variable may be {bf:sparse}: rows with
 an empty (or missing) value belong to no group, so a variable that is
 filled in for only a handful of features becomes a toggleable
-{it:spotlight} -- e.g.
-{cmd:replace keystudy = "Key study counties" if inlist(fips, 48201, 48113, 48439)}
-then {cmd:overlays(keystudy)} outlines just those counties.  When a
+{it:spotlight}.  For example, after
+{cmd:replace keystudy = "Key study counties" if inlist(fips, 48201, 48113, 48439)},
+{cmd:overlays(keystudy)} outlines just those counties.  When a
 dissolved group has several disconnected parts (a scattered highlight
 set, a region with islands), its label is placed at the centroid of the
 {bf:largest} part rather than the multi-part centroid.
@@ -708,8 +709,8 @@ set, a region with islands), its label is placed at the centroid of the
 (named or #hex; default #0f172a), widths in SVG px (default 1.3), and
 solid {c |} dashed {c |} dotted (default solid).  Each option takes
 either one value applied to every overlay or one value per
-{cmd:overlays()} token in order.  Widths and dash patterns hold their
-on-screen size while zooming, and dissolved-group labels take their
+{cmd:overlays()} token in order.  Widths and dash patterns keep their
+on-screen size while zooming, and dissolved-group labels are drawn in their
 overlay's color.  Any of these options without {cmd:overlays()} is an
 error (r(198)).
 
@@ -733,7 +734,7 @@ a GeoJSON map was skipped without a message.
 checkbox in the Layers section.  Regions-based types only (choropleth /
 bivariate; ignored for hexbin / points).  Labels counter-scale against
 pan and zoom, so their on-screen size stays constant.  Practical up to a
-few hundred features -- for 1,000+ districts, toggle off or subset first.
+few hundred features; for 1,000+ districts, toggle off or subset first.
 {cmd:labelsize(}{it:#}{cmd:)} sets the label font size in SVG px
 (default 9).
 
@@ -743,12 +744,12 @@ georeferenced raster image {bf:under} the data layer, base64-embedded
 into the HTML so the output stays fully offline (the file grows by ~4/3
 of the image size; >20 MB errors, >2 MB prints a note).  PNG / JPG /
 GIF / WebP.  Requires {cmd:rasterbounds(}{it:west south east north}{cmd:)}
-in decimal degrees, plus Stata's Python integration -- only raster
-callers need Python.  Positioning projects the NW / SE corners and
+in decimal degrees, plus Stata's Python integration; only raster
+calls need Python.  Positioning projects the NW / SE corners and
 stretches the image between them: exact under {cmd:projection(mercator)};
 under the (default) Albers projections the graticule bends while the
-pixels stay straight, so expect drift toward the edges of large extents
--- fine for regional insets, use mercator for precise alignment.  The
+pixels stay straight, so expect drift toward the edges of large extents.
+That is fine for regional insets; use mercator for precise alignment.  The
 raster is toggleable via its Layers checkbox;
 {cmd:rasteropacity(}{it:#}{cmd:)} sets the opacity 0-1 (default 0.75) and
 {cmd:rasterlabel(}{it:str}{cmd:)} sets the checkbox label (default = the
@@ -757,7 +758,7 @@ image filename).
 {pstd}
 {bf:Tabbed dashboards.}  {cmd:sparkta2_dashboard} gains a {cmd:tabs}
 option: a tabbed layout (one tab per file) instead of the long scroll.
-This is the composition path for switching across sparkta pass-through
+Use it to switch among sparkta pass-through
 charts at different aggregation levels, which cannot use native
 {cmd:dashtab()}.
 
@@ -766,7 +767,7 @@ charts at different aggregation levels, which cannot use native
 
 {pstd}
 A runnable do-file containing every example below,
-{bf:test_helpfile_examples.do}, sits at the top of the GitHub repository
+{bf:test_helpfile_examples.do}, is at the top level of the GitHub repository
 ({browse "https://github.com/ericabooth/sparkta2-stata-public":github.com/ericabooth/sparkta2-stata-public});
 it is not part of the {cmd:net install}.  The Texas county demo data
 ({bf:texas_county_demo.csv}) and both geographies ship with the package.
@@ -776,7 +777,7 @@ shipped; the do-file skips those examples unless you point it at your
 own copies.
 
 
-{dlgtab:1. County bivariate choropleth — full UI}
+{dlgtab:1. County bivariate choropleth: full UI}
 
 {phang}{cmd}sparkta2 poverty_rate uninsured_rate,                          ///{p_end}
 {phang}{cmd}    id(fips) name(county) type(bivariate) scheme(rdbu)         ///{p_end}
@@ -788,7 +789,7 @@ own copies.
 {phang}{cmd}    export("01_bivariate.html"){p_end}
 
 
-{dlgtab:2. Small-multiples — three modes side by side}
+{dlgtab:2. Small multiples: three modes side by side}
 
 {phang}{cmd}sparkta2 poverty_rate uninsured_rate,                          ///{p_end}
 {phang}{cmd}    id(fips) name(county) type(bivariate)                      ///{p_end}
@@ -808,7 +809,7 @@ own copies.
 {phang}{cmd}    export("03_big8.html"){p_end}
 
 
-{dlgtab:4. Hexbin — aggregate county centroids}
+{dlgtab:4. Hexbin of county centroids}
 
 {phang}{cmd}sparkta2 poverty_rate,                                         ///{p_end}
 {phang}{cmd}    id(fips) name(county) type(hexbin) scheme(viridis)         ///{p_end}
@@ -817,7 +818,7 @@ own copies.
 {phang}{cmd}    export("04_hexbin.html"){p_end}
 
 
-{dlgtab:5. Basemap — faded US-state backdrop}
+{dlgtab:5. Basemap: faded US-state backdrop}
 
 {phang}{cmd}sparkta2 poverty_rate uninsured_rate,                          ///{p_end}
 {phang}{cmd}    id(fips) name(county) type(bivariate) basemap              ///{p_end}
@@ -825,7 +826,7 @@ own copies.
 {phang}{cmd}    export("05_basemap.html"){p_end}
 
 
-{dlgtab:6. US 50-state choropleth — works outside Texas}
+{dlgtab:6. US 50-state choropleth (works outside Texas)}
 
 {phang}{cmd}* user data: 2-digit string state_fips + numeric value pop_mil{p_end}
 {phang}{cmd}sparkta2 pop_mil,                                              ///{p_end}
@@ -838,7 +839,7 @@ own copies.
 {phang}{cmd}    export("06_us_states.html"){p_end}
 
 
-{dlgtab:7. US 50-state bivariate — works outside Texas}
+{dlgtab:7. US 50-state bivariate (works outside Texas)}
 
 {phang}{it:Note:} hexbin assumes a dense point cloud; with only 50 state
 centroids the bins are sparse and align oddly. Use {cmd:type(bivariate)} or
@@ -937,7 +938,7 @@ centroids the bins are sparse and align oddly. Use {cmd:type(bivariate)} or
 {phang}{cmd}    export("09c_points_all.html"){p_end}
 
 
-{dlgtab:9e. Donut chart -- enrollment by sector (v0.7.0)}
+{dlgtab:9e. Donut chart of enrollment by sector (v0.7.0)}
 
 {phang}{it:One slice per row.}{cmd: name(category)} {it:supplies the slice label and}{cmd: <xvar>} {it:supplies the slice value.  Center label shows the total automatically.}{p_end}
 
@@ -992,22 +993,22 @@ The result is a single panel that lets a reader scan many items by net
 favourability while still reading each item's full breakdown.{p_end}
 
 {phang}{bf:What's bundled by default.}  Setting {cmd:type(divbar)} turns on
-four Pew-style behaviours automatically:{p_end}
+these Pew-style behaviours automatically:{p_end}
 {phang2}o  {bf:Horizontal bars} with {bf:wrapping} on long item text in the
-left margin.  Survey questions can be a sentence long -- sparkta2 wraps to
-multiple lines and vertically-centres the block on its bar.{p_end}
+left margin.  Survey questions can be a sentence long, so sparkta2 wraps them to
+multiple lines and vertically centres the block on its bar.{p_end}
 {phang2}o  {bf:Central zero baseline} ({bf:.zero}): a vertical line drawn at
 the centring response level.  Negative segments (e.g. {it:Disagree},
 {it:Strongly disagree}) extend to the left; positive to the right.{p_end}
 {phang2}o  {bf:Direct labels} inside each segment showing the percentage
-({cmd:directlabels} is on by default for divbar).  Suppressed automatically
-for segments too narrow to host the label.{p_end}
+({cmd:directlabels} is on by default for divbar).  Labels are suppressed automatically
+for segments too narrow to fit them.{p_end}
 {phang2}o  {bf:No bottom axis} ({cmd:suppressaxis} on by default).  The
 direct labels do the job a bottom axis would otherwise do; the axis would
 just add clutter.{p_end}
 
 {phang}{bf:Data shape.}  Long form: one row per (item, response level, share).
-{cmd:name()} is the item identifier (a string of any length -- it wraps),
+{cmd:name()} is the item identifier (a string of any length; it wraps),
 {cmd:level()} is the response category, and {it:xvar} is the share (numeric
 percent).  {cmd:levelorder()} lets you fix the response order via a
 pipe-separated string; {cmd:centerlevel()} declares which level the bars
@@ -1032,26 +1033,26 @@ total).  Blue means net-positive, red means net-negative.{p_end}
 {phang2}o  Always pass {cmd:levelorder()} explicitly so the legend and the
 within-bar stacking match.  Don't rely on input row order.{p_end}
 {phang2}o  Hand off the cleaned long file to a separate reproducible step
-that computes {cmd:share} per item -- so the chart itself stays a thin
+that computes {cmd:share} per item, so the chart itself stays a thin
 visualisation layer.{p_end}
 {phang2}o  Use {cmd:tooltipvars(n)} to show the per-item sample size on
 hover when you have it; the chart itself does not bake n into the labels
 because Pew's house style omits it from in-bar labels.{p_end}
 
 
-{dlgtab:9i. Likert "three ways" comparison -- 9 items (v0.7.2)}
+{dlgtab:9i. Likert "three ways" comparison of 9 items (v0.7.2)}
 
 {phang}{bf:Pattern:}  the same 9 Likert items rendered three different ways
-on a single dashboard page so the viewer can scan trade-offs at a glance --
+on a single dashboard page so the viewer can scan trade-offs at a glance:
 (A) divbar full distribution, (B) sparkta2-native bar2 % Agree summary,
 (C) sparkta2-native bar2 net favourability with an RdBu diverging palette
 and animate-on-scroll.  All three iframes embed via
 {help sparkta2##dashboard:sparkta2_dashboard}.  Each panel deliberately uses horizontal labels
-so the eye doesn't have to read angled text.{p_end}
+so readers don't have to read angled text.{p_end}
 
 {phang}{bf:Sort discipline:}  compute net favourability per item
 ({it:%Agree + %Strongly agree minus %Strongly disagree - %Disagree}) and pin
-the row order to that sort across all three charts so the eye can track each
+the row order to that sort across all three charts so readers can track each
 item down the page.{p_end}
 
 {phang}{cmd}* Long-form input: q | response | share (a 9-item version sits in{p_end}
@@ -1113,7 +1114,7 @@ item down the page.{p_end}
 {phang}{cmd}    export("09i_comparison.html"){p_end}
 
 
-{dlgtab:9h. Bar chart race -- categories over time (v0.7.0)}
+{dlgtab:9h. Bar chart race of categories over time (v0.7.0)}
 
 {phang}{it:Long form input:}{cmd: name(category) time(yvar)}{it: with}
 {cmd: <xvar>}{it: as the bar value.  Top-N is fixed per frame via}
@@ -1130,12 +1131,12 @@ item down the page.{p_end}
 {phang}{bf:Two options} govern how long category labels render on horizontal
 {cmd:bar2} and on {cmd:divbar}:{p_end}
 
-{phang}{cmd:wraplabel(}{it:string}{cmd:)} -- wrap policy:{p_end}
+{phang}{cmd:wraplabel(}{it:string}{cmd:)} sets the wrap policy:{p_end}
 {phang2}{cmd:auto}: default for bar2; wraps when the longest label exceeds ~28 chars.{p_end}
 {phang2}{cmd:on}: always wrap (default for divbar).{p_end}
 {phang2}{cmd:off}: never wrap; truncate with Unicode ellipsis if a label overflows.{p_end}
 
-{phang}{cmd:gutterwidth(}{it:#}{cmd:)} -- left-margin width in px for the category-label gutter.  Default depends on context (160 bar2 no-wrap, 300 wrapped).{p_end}
+{phang}{cmd:gutterwidth(}{it:#}{cmd:)} sets the left-margin width in px for the category-label gutter.  Default depends on context (160 bar2 no-wrap, 300 wrapped).{p_end}
 
 {phang}{bf:When to override.}  The auto rule covers most policy work, but
 real corner cases exist: short labels you want stacked anyway ({cmd:wraplabel(on)});
@@ -1170,7 +1171,7 @@ very long labels you want cleanly truncated for grid embeds
 {phang}{cmd}    export("09j_d_narrow.html"){p_end}
 
 
-{dlgtab:9k. Higher-order tabs — counties vs districts (v0.8.0)}
+{dlgtab:9k. Higher-order tabs: counties vs districts (v0.8.0)}
 
 {phang}{it:One HTML, one full map per level of}{cmd: level}{it:, switched by a tab bar.  Per-tab}{cmd: geo()} {it:and}{cmd: idwidth()} {it:let the county tab and the school-district tab use different geographies.}{p_end}
 
@@ -1181,7 +1182,7 @@ very long labels you want cleanly truncated for grid embeds
 
 {dlgtab:9l. Region overlays + name labels (v0.8.0)}
 
-{phang}{it:Comptroller-region outlines dissolved client-side from the}{cmd: region} {it:variable, a}{cmd: states} {it:boundary mesh, and county name labels -- each toggleable from its own checkbox in the Layers section.}{p_end}
+{phang}{it:Comptroller-region outlines dissolved client-side from the}{cmd: region} {it:variable, a}{cmd: states} {it:boundary mesh, and county name labels, each toggleable from its own checkbox in the Layers section.}{p_end}
 
 {phang}{cmd}sparkta2 poverty_rate, id(fips) type(choropleth)               ///{p_end}
 {phang}{cmd}    overlays(region states) maplabels labelsize(7)             ///{p_end}
@@ -1190,13 +1191,13 @@ very long labels you want cleanly truncated for grid embeds
 
 {dlgtab:9m. Tabbed dashboard for pass-through charts (v0.8.0)}
 
-{phang}{it:Native}{cmd: dashtab()} {it:is not available for sparkta pass-through types.  Compose instead: export each chart to its own file, then combine with}{cmd: sparkta2_dashboard, tabs} {it:-- one tab per file.}{p_end}
+{phang}{it:Native}{cmd: dashtab()} {it:is not available for sparkta pass-through types.  Compose instead: export each chart to its own file, then combine with}{cmd: sparkta2_dashboard, tabs}{it:, with one tab per file.}{p_end}
 
 {phang}{cmd}sparkta2_dashboard, files("d1.html d2.html")                    ///{p_end}
 {phang}{cmd}    titles("Districts|Regions") tabs export(dash.html){p_end}
 
 
-{dlgtab:9n. Everything together — tabs x overlays x labels x filters (v0.8.0)}
+{dlgtab:9n. Everything together: tabs x overlays x labels x filters (v0.8.0)}
 
 {phang}{it:The v0.8.0 layers compose with the existing interactivity: one call combining}{cmd: dashtab()}{it: (here switching county values vs region averages collapsed onto the same county geometry), a dissolved region overlay, a sparse "key counties" highlight overlay, name labels, filters, sliders, search, and the Export menu pinned bottom-right via}{cmd: downloadpos(below)}{it:.  Each tab re-renders the full stack.}{p_end}
 
@@ -1211,7 +1212,7 @@ very long labels you want cleanly truncated for grid embeds
 {phang}{cmd}    sliders(poverty_rate) search swapbutton download datatable ///{p_end}
 {phang}{cmd}    downloadpos(below) export(kitchen_sink.html) offline{p_end}
 
-{phang}{it:dashtab() also works as a measure switcher: stack two measures long (one}{cmd: value}{it: column, a labelled}{cmd: measure}{it: variable) and}{cmd: dashtab(measure) dashtabstyle(buttons)}{it: flips between them — composable with}{cmd: rasterimage()}{it: and overlays.}{p_end}
+{phang}{it:dashtab() also works as a measure switcher: stack two measures long (one}{cmd: value}{it: column, a labelled}{cmd: measure}{it: variable) and}{cmd: dashtab(measure) dashtabstyle(buttons)}{it: flips between them, and it can be combined with}{cmd: rasterimage()}{it: and overlays.}{p_end}
 
 
 {dlgtab:9o. Classified choropleth with furniture and styled overlays (v0.8.1)}
@@ -1252,7 +1253,7 @@ Maps and native charts return:
 
 {pstd}
 {cmd:sparkta2_dashboard} returns {bf:r(export)}, {bf:r(layout)}
-({bf:tabs} or {bf:scroll}), and {bf:r(n_files)}.  Types handed to sparkta
+({bf:tabs} or {bf:scroll}), and {bf:r(n_files)}.  Types passed to sparkta
 return whatever sparkta returns.
 
 
@@ -1270,12 +1271,12 @@ note and the default is used.
 {pstd}
 {cmd:tx2036style} and {cmd:scheme(tx2036)} apply the house style the authors
 use at Texas 2036.  They are internal conveniences, off unless you ask for
-them.  With {cmd:tx2036style}, the page uses the house page colors and asks
-Google Fonts for the Montserrat font when it opens; if that font cannot load
+them.  With {cmd:tx2036style}, the page uses the house page colors and requests
+the Montserrat font from Google Fonts when it opens; if that font cannot load
 (offline or blocked), the browser uses a system font and the page still
 draws with the same layout.  No font or style files are needed on your
-computer, and nothing about the house style can stop a map or chart that
-does not ask for it.  {cmd:scheme(tx2036)} is a palette for native charts
+computer, and nothing about the house style can stop a map or chart made
+without it.  {cmd:scheme(tx2036)} is a palette for native charts
 only; on a map it prints a note and the map uses its default scheme.
 Pages made before v0.8.11 used the house page colors, and donuts the house
 palette, by default; {cmd:tx2036style scheme(tx2036)} reproduces that look.
@@ -1308,15 +1309,15 @@ written as given.{p_end}
 
 {phang}
 Bostock, M. {it:Bivariate choropleth}, {it:Methods of comparison compared},
-and {it:Zoom to bounding box} — Observable notebooks at
+and {it:Zoom to bounding box}.  Observable notebooks at
 {browse "https://observablehq.com/@d3":observablehq.com/@d3}.
 
 {phang}
-Holtz, Y. {it:D3 Graph Gallery — Hexbin map} and {it:Background map} at
+Holtz, Y. {it:D3 Graph Gallery: Hexbin map} and {it:Background map} at
 {browse "https://d3-graph-gallery.com":d3-graph-gallery.com}.
 
 {phang}
-Mirza, F. {bf:sparkta} — interactive HTML charts from Stata.
+Mirza, F. {bf:sparkta}: interactive HTML charts from Stata.
 {browse "https://github.com/fahad-mirza/sparkta_stata":github.com/fahad-mirza/sparkta_stata}.
 
 
@@ -1333,8 +1334,8 @@ parent report (file:// enforces same-origin per directory), then:
 {pstd}
 The do-file must be invoked via {cmd:webdoc do mydoc.do, replace} (not
 plain {cmd:do}) for {cmd:wdinit}/{cmd:webdoc put}/{cmd:wdiframe} to
-register. A runnable proof-of-concept lives at
-{bf:test_sparkta2_in_webdoc2.do} at the top of the GitHub repository
+register. A runnable proof-of-concept is
+{bf:test_sparkta2_in_webdoc2.do}, at the top level of the GitHub repository
 (12-section comprehensive demo; not part of the {cmd:net install}).
 
 {pstd}
@@ -1359,9 +1360,9 @@ declared height; with it, they get a native scrollbar.  Section 11 of
 
 {title:See also}
 
-{phang}{help sparkta} — Fahad Mirza's chart engine that this command wraps.{p_end}
-{phang}{help spmap} — Maurizio Pisati's static Stata mapping package.{p_end}
-{phang}{help webdoc2} — Texas 2036 webdoc2 wrapper around Ben Jann's {cmd:webdoc}.{p_end}
+{phang}{help sparkta}: Fahad Mirza's chart engine that this command wraps.{p_end}
+{phang}{help spmap}: Maurizio Pisati's static Stata mapping package.{p_end}
+{phang}{help webdoc2}: Texas 2036 webdoc2 wrapper around Ben Jann's {cmd:webdoc}.{p_end}
 
 
 {title:Author}
@@ -1373,5 +1374,5 @@ eric.a.booth@gmail.com
 {pstd}
 Map renderer, dispatcher, dashboard helper, and all sparkta2-specific
 plumbing.  When called with a non-map {cmd:type()}, {cmd:sparkta2}
-forwards to {help sparkta} — credit for those chart types belongs entirely
+forwards to {help sparkta}; credit for those chart types belongs entirely
 to Fahad Mirza.
