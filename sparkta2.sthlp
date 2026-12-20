@@ -434,8 +434,8 @@ by map type:
 to {cmd:idwidth()}. For Texas counties that means 5-digit FIPS; pad to 5
 with {cmd:tostring fips, replace force format("%05.0f")} or pass the
 numeric var and let sparkta2 do it.  Pre-aggregate to one row per feature
-({cmd:collapse (mean) value, by(fips)}); duplicate rows overwrite each
-other silently in the embedded data array.  Missing values render as
+({cmd:collapse (mean) value, by(fips)}); a duplicate id stops the map from
+drawing in the browser, so run {cmd:isid fips} first.  Missing values render as
 {bf:no data} (grey); use {cmd:[if] !missing(value)} if you want to drop
 them entirely.
 

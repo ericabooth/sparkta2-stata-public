@@ -148,7 +148,7 @@ Three columns are always required: an `id`, at least one numeric measure to colo
 ### Choropleth / bivariate (polygon types)
 
 - `id()` must match the topojson's feature ids exactly after zero-padding to `idwidth()`. For Texas counties that's 5-digit FIPS; pass the numeric var and sparkta2 zero-pads, or pre-format with `tostring fips, replace force format("%05.0f")`.
-- One row per feature. Duplicate ids overwrite silently in the embedded JSON. Pre-aggregate with `collapse (mean) value, by(fips)`.
+- One row per feature. A duplicate id stops the map from drawing in the browser, so run `isid fips` first. Pre-aggregate with `collapse (mean) value, by(fips)`.
 - Missing values render as grey (no data). Use `[if] !missing(value)` to drop them.
 
 ### Points (graduated symbols at lat/lon)
