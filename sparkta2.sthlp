@@ -1365,6 +1365,18 @@ declared height; with it, they get a native scrollbar.  Section 11 of
 {phang}{help webdoc2}: Texas 2036 webdoc2 wrapper around Ben Jann's {cmd:webdoc}.{p_end}
 
 
+{title:Companion book}
+
+{pstd}
+{cmd:sparkta2} is used in Chapters 10 and 12 of:{p_end}
+
+{phang}
+Booth, E. A., and E. Teas.  January 2027.
+{it:Applied Program Evaluation Using Stata: A Practical Workflow from Data to}
+{it:Deliverables}.  Austin, TX: Applied Evidence Press.
+{browse "https://ericabooth.github.io/applied-evaluation-stata/"}{p_end}
+
+
 {title:Author}
 
 {pstd}

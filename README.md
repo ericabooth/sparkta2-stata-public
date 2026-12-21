@@ -633,6 +633,14 @@ Live version demo gallery here: https://ericabooth.github.io/Sparkta2_Example_Si
 - [`geo2xy`](https://www.stata-journal.com/article.html?article=gr0067), [`shp2dta`](https://www.stata-journal.com/article.html?article=dm0094): companion utilities for prepping geographic data in Stata
 - Eric's other Stata packages: [github.com/ericabooth](https://github.com/ericabooth)
 
+## Companion book
+
+`sparkta2` is used in Chapters 10 and 12 of:
+
+Booth, E. A., and E. Teas. January 2027. *Applied Program Evaluation Using Stata:
+A Practical Workflow from Data to Deliverables*. Austin, TX: Applied Evidence Press.
+<https://ericabooth.github.io/applied-evaluation-stata/>
+
 ## Author
 
 Eric A. Booth, Sr Researcher, Texas 2036 (eric.a.booth@gmail.com).
