@@ -598,13 +598,13 @@ Maps and native charts:
 
 ## License
 
-MIT for `sparkta2`. `sparkta` is MIT-licensed by Fahad Mirza (refer to that repo for the canonical license). `d3-hexbin` is MIT-licensed by Mike Bostock.
+MIT for `sparkta2`. `sparkta` is MIT-licensed by Fahad Mirza (refer to that repo for the canonical license). The bundled D3 and `topojson-client` files are under the ISC license and `d3-hexbin` is under the BSD 3-Clause license, all by Mike Bostock. Their notices are in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
 ## See also
 
 - [`sparkta`](https://github.com/fahad-mirza/sparkta_stata): the chart engine this command wraps (Fahad Mirza)
-- [`spmap`](https://www.stata-journal.com/article.html?article=gr0008): Maurizio Pisati's static Stata mapping package
-- [`geo2xy`](https://www.stata-journal.com/article.html?article=gr0067), [`shp2dta`](https://www.stata-journal.com/article.html?article=dm0094): companion utilities for prepping geographic data in Stata
+- [`spmap`](https://ideas.repec.org/c/boc/bocode/s456812.html): Maurizio Pisati's static Stata mapping package
+- [`geo2xy`](https://ideas.repec.org/c/boc/bocode/s457990.html), [`shp2dta`](https://ideas.repec.org/c/boc/bocode/s456718.html): companion utilities for prepping geographic data in Stata
 - Eric's other Stata packages: [github.com/ericabooth](https://github.com/ericabooth)
 
 ## Companion book
