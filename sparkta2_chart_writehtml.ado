@@ -1,29 +1,19 @@
 *! sparkta2_chart_writehtml v0.8.11  2026-11-09
-*! v0.8.11 2026-11-09: no "(file ... not found)" note when the export file is new.
-*!   Default look changed: neutral page colors; the house colors and
-*!   Montserrat are written only with tx2036style.
-*! v0.8.10 2026-11-09: title, subtitle and note are HTML-escaped the same way;
-*!   meta strings and tab labels are JSON-escaped for the inline script block.
-*! v0.8.6 2026-11-08: option names now read the same on every Stata version.
-*!   Older Stata kept the capitals after a digit (TX2036STyle, D3PATH,
-*!   ISTX2036Style), so tx2036style was "not allowed" and internal calls
-*!   failed with "option ... required"; the tails are now lowercase.
-*! Assemble the self-contained HTML for a sparkta2 native chart
-*! (donut | bar | line | divbar | barrace).
-*!
-*! v0.8.0: unified tab payload, mirroring sparkta2_writehtml.ado.  The page
-*!   always carries window.__SPARKTA2_CHART_TABS__ (one {label, cfg} per
-*!   tab) plus a bootstrap that renders the active tab via
-*!   sparkta2RenderChart(cfg).  A plain single chart is simply ntabs==1
-*!   with no tab bar — same code path as dashtab(), so both are exercised
-*!   by every run.  Also new: dashtab bar CSS (tabs | buttons styles).
-*!   tooltipvars is variable metadata only, so one shared tipjson file is
-*!   re-appended into every tab's cfg.
-*!
-*! Mirrors the page structure of sparkta2_writehtml.ado (page color
-*! tokens, Export menu CSS, datatable CSS, print stylesheet) but omits the
-*! map-specific machinery (topojson, hexbin, projection, layer selection)
-*! since the chart engine doesn't need any of it.
+*! sparkta2_chart_writehtml: writes the HTML page of a sparkta2 native chart
+*
+* The page always carries window.__SPARKTA2_CHART_TABS__ (one {label, cfg} per
+* tab) plus a bootstrap that renders the active tab via
+* sparkta2RenderChart(cfg).  A plain chart has one tab and no tab bar, so
+* single charts and dashtab() use the same code.  tooltipvars is variable
+* metadata only, so one shared tipjson file is appended to every tab's cfg.
+*
+* The page structure is that of sparkta2_writehtml.ado (page color tokens,
+* Export menu CSS, datatable CSS, print stylesheet) without the map-specific
+* parts (topojson, hexbin, projection, layer selection), which the chart
+* engine does not need.  Page colors are neutral; the house colors and
+* Montserrat are written only with tx2036style.  Title, subtitle, and note are
+* HTML-escaped; meta strings and tab labels are JSON-escaped for the inline
+* script block.
 
 program define sparkta2_chart_writehtml
     version 17.0

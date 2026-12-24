@@ -1,11 +1,8 @@
 *! test_sparkta2_barlabels.do
-*! Battery for directlabels on the native bar types (v0.8.0).
+*! Checks directlabels on the native chart types.
 *!
-*! Covers the six bar layouts the engine renders separately -- single,
-*! grouped, and stacked, each horizontal and vertical -- plus donut and
-*! divbar, which had direct labels before.  Until v0.8.0 the directlabels
-*! flag reached the engine for bars but only donut and divbar acted on it,
-*! so every bar variant is checked here to keep that from regressing.
+*! Covers the six bar layouts the engine renders separately (single,
+*! grouped, and stacked, each horizontal and vertical), donut, and divbar.
 *!
 *! Run:   stata-mp -b do test_sparkta2_barlabels.do
 *! then:  grep -E "r\([0-9]+\);" test_sparkta2_barlabels.log   (expect no hits)

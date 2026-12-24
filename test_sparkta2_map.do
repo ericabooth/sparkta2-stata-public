@@ -1,5 +1,5 @@
 *! test_sparkta2_map.do
-*! Companion driver for sparkta2 v0.7.8 -- exercises 20 dashboard examples plus
+*! Companion driver for sparkta2 -- exercises 20 dashboard examples plus
 *! v0.6.x / v0.7.x additions (Export menu, datatable, animate, Texas-tuned
 *! projection, donut, bar2, line2, divbar, barrace, wraplabel/gutterwidth,
 *! tx2036style, downloadpos, iframe auto-resize protocol).
@@ -23,7 +23,7 @@
 *! 17. Hexbin of TX counties (centroid aggregation)
 *! 18. Bivariate + basemap (faded US-state outline behind TX)
 *! 19. BONUS -- US 50-state choropleth (layer=states, idwidth=2)
-*! 20. BONUS -- US 50-state hexbin (same data, hexagonal density)
+*! 20. BONUS -- US 50-state bivariate (population and GDP per capita)
 *!
 *! Finally builds a single scrollable dashboard.html.
 
@@ -78,10 +78,10 @@ generate float pop_thou = round(20 + 60 * runiform() + 0.3 * poverty_rate^2, 1)
 label variable pop_thou "Population (thousands, synthetic)"
 
 generate float median_income = round(35000 + 800 * runiform() * (100 - poverty_rate) + 200 * uninsured_rate, 100)
-label variable median_income "Median household income ($)"
+label variable median_income "Median household income ($, synthetic)"
 
 generate float life_expect = round(73 + 6 * (1 - poverty_rate/40) + runiform() * 1.5, 0.1)
-label variable life_expect "Life expectancy (years)"
+label variable life_expect "Life expectancy (years, synthetic)"
 
 * Approximate county centroid lat/lon for hexbin/points alt path -- here we
 * leave it to the engine (it falls back to feature centroids when lat/lon
@@ -325,7 +325,7 @@ foreach sid of local state_ids {
 replace state_name = "State " + state_fips
 destring state_fips, gen(state_fips_n) force
 
-label variable pop_mil  "Population (millions)"
+label variable pop_mil  "Population (millions, synthetic)"
 label variable gdp_thou "GDP per capita (synthetic, $K)"
 label variable state_fips "State FIPS (2-digit)"
 
@@ -357,7 +357,7 @@ sparkta2 pop_mil gdp_thou,                                      ///
     swapbutton download tx2036style                             ///
     tooltipvars(pop_mil gdp_thou)                               ///
     title("20. US 50-state bivariate -- pop x GDP")             ///
-    subtitle("Population (millions) vs synthetic GDP per capita ($K)") ///
+    subtitle("Synthetic population (millions) and synthetic GDP per capita ($K)") ///
     xlabel("Population (millions)") ylabel("GDP per capita ($K)") ///
     width(1200) height(720) offline noopen                      ///
     export("`out'/20_us_states_bivariate.html")

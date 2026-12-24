@@ -1,4 +1,4 @@
-/* sparkta2-engine 0.8.14 -- sparkta2_findfile reads this line; it must match the ado version */
+/* sparkta2-engine 0.8.15 -- sparkta2_findfile reads this line; it must match the ado version */
 /* sparkta2_chart_engine.js -- D3 v7 engine for native (non-map) sparkta2 chart types.
    Builds on:
      https://observablehq.com/@d3/bar-chart-race
@@ -15,31 +15,27 @@
    directlabels on bar charts: value labels render on every bar variant
    (single, grouped, stacked; horizontal and vertical).  Stacked segments
    get a centered contrast-aware label when the segment is wide enough,
-   matching the divbar behaviour; single and grouped bars get the value at
-   the bar end.  Before this, the directlabels flag reached the engine for
-   bars but only donut and divbar acted on it.
+   as in divbar; single and grouped bars get the value at the bar end.
 
    Shared infrastructure (mirrors sparkta2_engine.js):
      Tooltip div, Export menu (PNG / SVG / CSV / Print to PDF / View data),
      data-table panel, animate-on-view (IntersectionObserver), per-row
      tooltipvars table.
 
-   v0.8.11: default look changed -- the default categorical palette is
-     the neutral tableau10 (d3.schemeTableau10), extended by interpolation
-     past ten categories; the authors' house palette is used only for
-     scheme(tx2036).
-   v0.8.11: bar2 draws negative values from a zero line (single-series
-     and grouped; a diverging scheme colours bars by sign); bar2 over()
-     legends wrap onto extra rows (with a "+N more" entry past six rows)
-     and the plot moves down to make room; more than nine over() groups
-     no longer start near white; vertical category labels thin out past
-     30 categories; wrapped labels break a word too long for the gutter.
+   Colors: the default categorical palette is the neutral tableau10
+     (d3.schemeTableau10), extended by interpolation past ten categories;
+     the author's house palette is used only for scheme(tx2036).
 
-   v0.8.0: render() is re-entrant for dashtab() tab switching -- each call
-     first stops the previous render's barrace playback timer and
-     disconnects any still-pending animate-on-view IntersectionObserver
-     before rebuilding the chart, so the tab bootstrap can invoke
-     sparkta2RenderChart(cfg) repeatedly on the same page.
+   bar2: negative values are drawn from a zero line (single-series and
+     grouped; a diverging scheme colors bars by sign).  over() legends wrap
+     onto extra rows (with a "+N more" entry past six rows), and the plot
+     moves down to make room.  Vertical category labels thin out past 30
+     categories, and a word too long for the gutter is broken.
+
+   dashtab() tab switching: render() can be called repeatedly on the same
+     page.  Each call first stops the previous render's barrace playback
+     timer and disconnects any still-pending animate-on-view
+     IntersectionObserver, and then rebuilds the chart.
 */
 (function () {
   "use strict";
@@ -1125,12 +1121,11 @@
           .on("mousemove", function (ev, d) {
             var lines = [];
             if (hasSeries) lines.push("<strong>" + esc(d.g) + "</strong>");
-            // d.y is the horizontal value and d.x the plotted measure, so
-            // each row takes its OWN variable's label.  These two lines used
-            // to carry the opposite axis's name, making a hover read as if
-            // the measure and the axis had swapped identities.
-            lines.push(esc(meta.ylabel || meta.yvar || "y") + ": " + fmt(+d.y));
-            lines.push(esc(meta.xlabel || meta.xvar || "x") + ": " + fmt(+d.x));
+            // d.y is the horizontal value and d.x the vertical one.  Each row
+            // takes the name of its own axis, as the axis titles above do:
+            // xlabel() or yvar for d.y, ylabel() or xvar for d.x.
+            lines.push(esc(meta.xlabel || meta.yvar || "x") + ": " + fmt(+d.y));
+            lines.push(esc(meta.ylabel || meta.xvar || "y") + ": " + fmt(+d.x));
             appendTipvars(d, lines);
             showTip(lines.join("<br/>"), ev);
           }).on("mouseleave", hideTip);

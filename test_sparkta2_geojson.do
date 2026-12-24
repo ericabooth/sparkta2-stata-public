@@ -1,13 +1,11 @@
 *! test_sparkta2_geojson.do
-*! Regression battery for GeoJSON geographies (v0.8.13).
+*! Checks overlays() and the default projection on GeoJSON geographies.
 *!   stata-mp -b do test_sparkta2_geojson.do      (from the repository folder)
 *!
-*! Before v0.8.13, overlays() drew nothing on a GeoJSON map and said
-*! nothing, and every geography except geo(texas) used the national
-*! projection, which tilts Texas.  Stata cannot look at the drawn page, so
-*! these checks read what is written into the HTML file: the overlay
-*! specification and data, the projection request, and the engine code that
-*! handles each case.  Open the pages in sparkta2_geojson_out to check the drawing.
+*! Stata cannot look at the drawn page, so these checks read what is
+*! written into the HTML file: the overlay specification and data, the
+*! projection request, and the engine code that handles each case.  Open the
+*! pages in sparkta2_geojson_out to check the drawing.
 
 version 17.0
 clear all

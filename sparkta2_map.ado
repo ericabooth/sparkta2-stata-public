@@ -1,120 +1,68 @@
-*! sparkta2_map v0.8.14  2026-11-14
-*! v0.8.14 2026-11-14: no change here.  The engine now reads the null this
-*!         file writes for a missing x() or y() as missing instead of 0
-*!         (see sparkta2.ado).
-*! v0.8.13 2026-11-12: a note when an overlays() layer token (states, nation)
-*!         meets a GeoJSON geography, where it cannot be drawn.  The engine
-*!         now outlines overlays() group variables on GeoJSON maps and picks
-*!         the projection from the geography (see sparkta2.ado).
-*! v0.8.12 2026-11-10: sparkta2_findfile's messages (first-use downloads, an
-*!         engine file replaced after an upgrade) are shown for maps as they
-*!         already were for charts; they were suppressed before.
-*! v0.8.11 2026-11-09: numbers are written with a period decimal point
-*!   under -set dp comma- (dp is restored afterwards, also after an error)
-*!   and with 15 significant digits for doubles (_s2m_num), so large values
-*!   no longer collapse to 4 digits; bins() outside 2-5 and an unknown
-*!   scheme() or mode() print a note; rasterimage() accepts ~/ paths; the
-*!   temp-file "(file ... not found)" notes are gone.
-*!   Default look changed: the page uses neutral colors; the house colors
-*!   and Montserrat come only with tx2036style.  An unknown scheme() now
-*!   resets to the default map scheme (blues, or rdbu for bivariate).
-*! v0.8.10 2026-11-09: labels keep $ and backtick text; JSON strings escape
-*!   the characters that could close the inline script block (_s2m_js).
-*! v0.8.7 2026-11-09: zeroneutral / zerolabel() options (zero handling now opt-in).
-*! v0.8.6 2026-11-08: option names now read the same on every Stata version.
-*!   Older Stata kept the capitals after a digit (TX2036STyle, D3PATH,
-*!   ISTX2036Style), so tx2036style was "not allowed" and internal calls
-*!   failed with "option ... required"; the tails are now lowercase.
-*! Choropleth / bivariate / hexbin / points map renderer for sparkta2.
-*!
-*! v0.8.2: linecolor()/linewidth() restyle the focused-layer feature
-*!   borders; basemapcolor()/basemapwidth() restyle the backdrop outline.
-*!   Defaults reproduce the long-standing look exactly.
-*!
-*! v0.8.1 additions:
-*!   - classes(quantile|jenks|equal|std) + breaks(numlist): choropleth /
-*!     bivariate / hexbin classification control (default stays quantile).
-*!     breaks() sets explicit cutpoints for single-measure maps.
-*!   - xlabel()/ylabel() default to the VARIABLE LABEL when unset, so
-*!     legends, mode buttons, and tooltips read labels not varnames.
-*!   - scalebar + northarrow map furniture (miles bar is zoom-aware).
-*!   - overlaycolors()/overlaywidths()/overlaydash(): per-overlay styling.
-*!
-*! v0.8.0 additions:
-*!   - dashtab(varname): higher-order tabs.  Where over() splits within a
-*!     chart and by() makes small multiples, dashtab() renders one FULL map
-*!     per level of the variable and puts a tab bar above the output.  Each
-*!     tab can use its own geography via dashtabgeo() / dashtablayer() /
-*!     dashtabidwidth() (pipe / space lists, one entry per level in levelsof
-*!     order), so one HTML file can hold counties, school districts, and
-*!     dissolved regions as separate tabs.  dashtabstyle(tabs|buttons).
-*!   - overlays(list): checkbox-toggleable overlay layers drawn on top of
-*!     the data layer.  Each token is either an object in the topojson
-*!     (states, nation, ...) drawn as a boundary mesh, or a variable in the
-*!     data: the focused features are DISSOLVED client-side by that
-*!     variable's value (topojson.merge) and drawn as labelled group
-*!     boundaries — regions over counties with no extra shapefile.
-*!   - maplabels + labelsize(#): feature name labels at centroids with a
-*!     Layers checkbox; label size counter-scales against zoom.
-*!   - rasterimage(file) + rasterbounds(w s e n) + rasteropacity(#): embed a
-*!     georeferenced image (base64 data URI, still fully offline) stretched
-*!     between its projected corner coordinates, beneath the data layer.
-*!     Exact in mercator; approximate under conic projections (see help).
-*!
-*! v0.7.8 fix:
-*!   - Texas projection tilt iteration: the v0.6.1 settings
-*!     (rotate=[99,0], parallels=[27.5,35.5]) reduced the panhandle lean
-*!     from ~3.3 deg to ~1.3 deg but didn't eliminate it.  Updated to
-*!     rotate=[101.5,0] and parallels=[27.5,36.5]:
-*!       - Central meridian at -101.5 deg = midpoint of the panhandle's
-*!         top edge (-103 deg W to -100 deg W).  In Albers conic, lines
-*!         of latitude render as circular arcs symmetric around the
-*!         central meridian, so centering the CM on the panhandle's
-*!         longitudinal midpoint makes the two ends of the top edge
-*!         (-103 deg W and -100 deg W) land at the same y -> the top
-*!         renders horizontally flat.
-*!       - Upper standard parallel at 36.5 deg N = panhandle top
-*!         latitude.  A standard parallel is conformal (zero N-S
-*!         distortion), so the 36.5 deg latitude line specifically gets
-*!         the cleanest projection treatment.
-*!     Tradeoff: shifting the central meridian 2.5 deg west adds a few
-*!     degrees of N-S shear to East Texas (longitude lines tilt slightly
-*!     more from vertical at Sabine Pass).  Negligible at this scale.
-*!
-*! v0.6.1 fix (superseded by v0.7.8 above):
-*!   - First-pass Texas projection tilt fix.  d3.geoAlbersUsa() was used
-*!     for every layer including geo(texas), but its CONUS-wide standard
-*!     parallels (29.5N / 45.5N) and -96 rotation center the projection
-*!     near Kansas.  Texas, south and west of that center, rendered with
-*!     a ~3.3 degree downward lean of the panhandle's top edge.  v0.6.1
-*!     introduced a Texas-tuned d3.geoAlbers() preset:
-*!       - geo(texas) defaults to albers_tx (Texas-tuned d3.geoAlbers).
-*!       - geo(us) / layer(states|nation) keeps d3.geoAlbersUsa() (unchanged).
-*!       - New projection() option overrides the default:
-*!           albers_usa | albers_tx | albers | mercator
-*!       - New rotate(), parallels(), center() options let power users
-*!         tune any projection numerically.
-*!     Backward-compat: pass projection(albers_usa) to restore the
-*!     pre-0.6.1 geo(texas) look exactly.
-*!
-*! v0.6.0 additions:
-*!   - datatable     : add a collapsible "View data" table + CSV download
-*!     to the Export menu beneath the chart.
-*!   - animate       : fade map features in via an IntersectionObserver
-*!     when the chart scrolls into view.
-*!   - Export menu now offers PNG, SVG, "Print to PDF...", and (with the
-*!     datatable option) CSV download + data-table toggle.  Replaces the
-*!     prior single "Download PNG" button.  Backward-compat: passing
-*!     `download' alone still emits a working menu (PNG/SVG/Print only).
-*!
-*! v0.5.3 fixes:
-*!   - String id round-trip overflow: pad with explicit leading zeros instead
-*!     of real()->%0Wf, which collapses 9+ digit ids into scientific notation
-*!     (e.g. 199999999 -> " 2.0e+08") and breaks d3.index() in the engine.
-*!   - filters() values tokenized on whitespace because levelsof was called
-*!     with `clean` -- compound quotes preserved now.
-*!   - sliders() emitted Stata `.` for all-missing variables, producing
-*!     invalid JSON.  Missing min/max now write `null`.
+*! sparkta2_map v0.8.15  2026-12-24
+*! sparkta2_map: choropleth, bivariate, hexbin, and point maps for sparkta2
+*
+* Options by group (each one is described in help sparkta2):
+*   - classes(quantile|jenks|equal|std) and breaks(numlist): class breaks for
+*     choropleth, bivariate, and hexbin values (default quantile).  breaks()
+*     sets explicit cutpoints for single-measure maps.
+*   - zeroneutral and zerolabel(): exact zeros in neutral grey, left out of
+*     the class breaks.
+*   - linecolor()/linewidth(): borders of the focused layer.
+*     basemapcolor()/basemapwidth(): the backdrop outline.
+*   - xlabel()/ylabel(): default to the variable label, so legends, mode
+*     buttons, and tooltips show labels instead of variable names.
+*   - scalebar and northarrow (the miles bar follows the zoom).
+*   - dashtab(varname): higher-order tabs.  Where over() splits within a
+*     chart and by() makes small multiples, dashtab() renders one FULL map
+*     per level of the variable and puts a tab bar above the output.  Each
+*     tab can use its own geography via dashtabgeo() / dashtablayer() /
+*     dashtabidwidth() (pipe / space lists, one entry per level in levelsof
+*     order), so one HTML file can hold counties, school districts, and
+*     dissolved regions as separate tabs.  dashtabstyle(tabs|buttons).
+*   - overlays(list): overlay layers with checkboxes, drawn on top of the
+*     data layer.  Each token is either an object in the topojson (states,
+*     nation, ...) drawn as a boundary mesh, or a variable in the data: the
+*     focused features are dissolved in the browser by that variable's value
+*     (topojson.merge) and drawn as labelled group boundaries.  A variable
+*     also works on a GeoJSON geography; an object token there prints a note.
+*     overlaycolors()/overlaywidths()/overlaydash() style each overlay.
+*   - maplabels + labelsize(#): feature name labels at centroids with a
+*     Layers checkbox; label size counter-scales against zoom.
+*   - rasterimage(file) + rasterbounds(w s e n) + rasteropacity(#): embed a
+*     georeferenced image (base64 data URI, still fully offline) stretched
+*     between its projected corner coordinates, beneath the data layer.
+*     Exact in mercator; approximate under conic projections (see help).
+*   - download, downloadpos(), datatable, animate: Export menu (PNG, SVG,
+*     print, and with datatable a CSV download and a data table) and the
+*     fade-in when the map scrolls into view.
+*
+* Default projection:
+*   - geo(texas) and files named texas_* or tx_* use albers_tx, a d3.geoAlbers()
+*     with rotate=[101.5,0] and parallels=[27.5,36.5], which draws the top
+*     edge of the panhandle flat:
+*       - Central meridian at -101.5 deg = midpoint of the panhandle's
+*         top edge (-103 deg W to -100 deg W).  In Albers conic, lines
+*         of latitude render as circular arcs symmetric around the
+*         central meridian, so the two ends of the top edge land at the
+*         same y.
+*       - Upper standard parallel at 36.5 deg N = panhandle top latitude.
+*         A standard parallel is conformal (zero N-S distortion).
+*     Tradeoff: longitude lines in East Texas tilt slightly more from
+*     vertical (Sabine Pass).  Negligible at this scale.
+*   - geo(us) and layer(states|nation) use d3.geoAlbersUsa().
+*   - Any other geography gets an Albers projection centered on its features.
+*   projection(albers_usa | albers_tx | albers | mercator), rotate(),
+*   parallels(), and center() override the default.
+*
+* How values are written into the page:
+*   - Numbers use a period decimal point under any -set dp- setting and 15
+*     significant digits for doubles (_s2m_num).  A missing x() or y() is
+*     written as null, which the engine reads as no data.  Missing slider
+*     limits are written as null too, because `.' is not valid JSON.
+*   - Text ids are padded with explicit leading zeros, because real() with
+*     a %0Wf format turns ids of nine or more digits into scientific notation.
+*   - Labels keep $ and backtick text, and JSON strings escape the
+*     characters that could close the inline script block (_s2m_js).
 program define sparkta2_map, rclass
     version 17.0
 

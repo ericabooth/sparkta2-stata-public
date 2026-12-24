@@ -1,23 +1,23 @@
 *! sparkta2_findfile v0.6.0  2026-11-10
-*! v0.6.0: the two engine files carry a version on their first line, and it
-*!         must equal the ado version.  -net install, replace- updates the
-*!         ado files but not .js files, so an upgraded install kept drawing
-*!         with the engine from the older release and said nothing.  An
-*!         engine that does not match is now replaced by a current copy in
-*!         PLUS/s/sparkta2/ (downloaded if needed); if no current copy can
-*!         be had, the old one is used and a note says so.
-*! Locate engine + asset files for sparkta2 maps and charts. Auto-downloads
-*! from the configured GitHub mirror on first use when Stata's `net install'
-*! couldn't copy the .js / .topojson assets (it only copies recognised
-*! extensions).
-*! v0.5.0: new charts option resolves sparkta2_chart_engine.js + d3.min.js
-*!         through the same three-pass lookup (adopath incl. cwd, the
-*!         PLUS/s/sparkta2/ cache, then download) that maps already used;
-*!         before this, sparkta2_chart called -findfile- directly and every
-*!         fresh net install failed its first chart with r(601).
-*!         geo() is now optional; specify geo() and/or charts.
-*!         The documented global sparkta2_remote_base override is now honored
-*!         (it was read as a local macro, so it could never apply).
+*! sparkta2_findfile: finds the engine and map files, and downloads missing ones
+*
+* Stata's `net install' copies only recognised extensions, so the .js,
+* .topojson, and .geojson files are not installed with the ado files.  This
+* program looks for each file in three places: the adopath (which includes the
+* current folder), the PLUS/s/sparkta2/ cache, and then the GitHub
+* repository, from which it downloads the file into the cache.
+*
+* charts resolves sparkta2_chart_engine.js and d3.min.js; geo() resolves the
+* files a map needs.  Give geo() and/or charts.
+*
+* The first line of the two engine files states a version, and it must equal
+* the ado version, because -net install, replace- updates the ado files but
+* not the .js files.  An engine that does not match is replaced by a current
+* copy in PLUS/s/sparkta2/ (downloaded if needed).  If no current copy can be
+* had, the one found is used and a note says so.
+*
+* The global sparkta2_remote_base sets another download source (a URL or a
+* folder, with a slash at the end).
 program define sparkta2_findfile, rclass
     version 17.0
     syntax , [GEO(string) CHARTs]
@@ -202,7 +202,7 @@ program define sparkta2_findfile, rclass
     if `short' {
         display as error "sparkta2: required support files not found locally and could not be downloaded."
         display as error "  Either:"
-        display as error `"    (a) net install sparkta2, from("https://raw.githubusercontent.com/ericabooth/sparkta2-stata-public/main/") replace force"'
+        display as error `"    (a) net install sparkta2, from("https://raw.githubusercontent.com/ericabooth/sparkta2-stata-public/main/") replace"'
         display as error `"        (sparkta2_findfile will auto-download the JS / TopoJSON on first use)"'
         display as error `"    (b) net get sparkta2, from("https://raw.githubusercontent.com/ericabooth/sparkta2-stata-public/main/")"'
         display as error `"    (c) clone https://github.com/ericabooth/sparkta2-stata-public locally and adopath ++ "<clone dir>""'

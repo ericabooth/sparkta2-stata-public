@@ -385,7 +385,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <body>
 <p><nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-3"></p>
 <p><div class="container-fluid"></p>
-<p><a class="navbar-brand" href="#" title="sparkta2 v0.7.8 demo">SPARKTA2 v0.7.8 demo</a></p>
+<p><a class="navbar-brand" href="#" title="sparkta2 demo">SPARKTA2 demo</a></p>
 <p><button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button></p>
 <p><div class="collapse navbar-collapse" id="mainNavbar"></p>
 <p><ul class="navbar-nav me-auto mb-2 mb-lg-0"></p>
@@ -403,7 +403,8 @@ document.addEventListener('DOMContentLoaded', function () {
 <p></div></div></nav></p>
 <p><a id="top"></a></p>
 <h1 id="sparkta2-demo-maps-native-d3-charts-sparkta-pass-through">sparkta2 demo -- maps, native D3 charts, sparkta pass-through</h1>
-<p><p class="lead">One long page that embeds twelve sparkta2 outputs via &lt;iframe&gt;: five maps, five sparkta2-native chart types (donut, bar2, line2, divbar, barrace), one label-wrap demo, and two sparkta (Chart.js) pass-through charts.  Every sparkta2-native iframe auto-resizes to its content so it does not get clipped behind a scrollbar.  Section 11 deliberately opts out of auto-resize to demonstrate the &lt;code&gt;data-skip-resize&lt;/code&gt; escape hatch (the only example on this page with a visible iframe scrollbar).</p></p>
+<p><p class="lead">One long page that embeds twelve sparkta2 outputs via &lt;iframe&gt;: five maps, five sparkta2-native chart types (donut, bar2, line2, divbar, barrace), one label-wrap demo, and two sparkta (Chart.js) pass-through charts.  Every sparkta2-native iframe auto-resizes to its content so it does not get clipped behind a scrollbar.  Section 11 deliberately opts out of auto-resize to demonstrate the <code>data-skip-resize</code> attribute, so it shows a scrollbar.</p></p>
+<p><p>The county, region, survey, and enrollment numbers on this page are made up for demonstration.</p></p>
 <p><a id="s1"></a></p>
 <h2 id="1-bivariate-choropleth-full-interactive-ui">1. Bivariate choropleth -- full interactive UI</h2>
 <p><p>Two-variable joint quantile map of poverty rate (x) and uninsured rate (y) for Texas counties.  Mode toggle, filters, sliders, search, swap-axes, and the Export dropdown.  Hover for tooltips with three extra variables.</p></p>
@@ -411,7 +412,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <iframe src="s1_bivariate_full.html" width="100%" height="900px" frameborder="0" style="border:none; border-radius:8px; box-shadow:0 2px 10px rgba(0,0,0,0.06); margin:1rem 0;"></iframe>
 <p><a id="s2"></a></p>
 <h2 id="2-univariate-choropleth-texas-tuned-projection">2. Univariate choropleth -- Texas-tuned projection</h2>
-<p><p>Single-variable map of poverty rate.  v0.6.1 switched the default projection for <code>geo(texas)</code> from <code>d3.geoAlbersUsa()</code> to a Texas-tuned <code>d3.geoAlbers()</code>, dropping the panhandle's lean from ~3 degrees to ~1 degree.</p></p>
+<p><p>Single-variable map of poverty rate.  By default, <code>geo(texas)</code> uses an Albers projection tuned to Texas, so the top edge of the panhandle is level.</p></p>
 <p><p class="text-muted small">Source: <code>s2_choropleth_texas.html</code></p></p>
 <iframe src="s2_choropleth_texas.html" width="100%" height="900px" frameborder="0" style="border:none; border-radius:8px; box-shadow:0 2px 10px rgba(0,0,0,0.06); margin:1rem 0;"></iframe>
 <p><a id="s3"></a></p>
@@ -430,8 +431,8 @@ document.addEventListener('DOMContentLoaded', function () {
 <p><p class="text-muted small">Source: <code>s5_donut.html</code></p></p>
 <iframe src="s5_donut.html" width="100%" height="820px" frameborder="0" style="border:none; border-radius:8px; box-shadow:0 2px 10px rgba(0,0,0,0.06); margin:1rem 0;"></iframe>
 <p><a id="s6"></a></p>
-<h2 id="6-native-horizontal-bar2-with-v0-6-0-features">6. Native horizontal bar2 -- with v0.6.0 features</h2>
-<p><p>Mean poverty rate by region, sparkta2-native bar2.  Inherits the v0.6.0 Export menu, the <code>datatable</code> option, and <code>animate</code>.  Hover a bar for the per-region uninsured rate as a tooltip extra.</p></p>
+<h2 id="6-native-horizontal-bar2-export-menu-data-table-animation">6. Native horizontal bar2 -- Export menu, data table, animation</h2>
+<p><p>Mean poverty rate by region, sparkta2-native bar2.  It has the Export menu, the <code>datatable</code> option, and <code>animate</code>.  Hover a bar for the per-region uninsured rate as a tooltip extra.</p></p>
 <p><p class="text-muted small">Source: <code>s6_bar2_horizontal.html</code></p></p>
 <iframe src="s6_bar2_horizontal.html" width="100%" height="820px" frameborder="0" style="border:none; border-radius:8px; box-shadow:0 2px 10px rgba(0,0,0,0.06); margin:1rem 0;"></iframe>
 <p><a id="s7"></a></p>
@@ -446,26 +447,26 @@ document.addEventListener('DOMContentLoaded', function () {
 <iframe src="s8_divbar.html" width="100%" height="820px" frameborder="0" style="border:none; border-radius:8px; box-shadow:0 2px 10px rgba(0,0,0,0.06); margin:1rem 0;"></iframe>
 <p><a id="s9"></a></p>
 <h2 id="9-bar-chart-race-texas-top-counties-2010-2024">9. Bar chart race -- Texas top counties, 2010-2024</h2>
-<p><p>Animated race across 15 frames.  <strong>2019-2024 values are real Census PEP estimates</strong>; <strong>2010-2018 are synthetic random-walk backwards</strong> from each county's 2019 value (~1% YoY drift, set seed 1029384) so the race has enough movement to be interesting.  Don't read the early years as facts.</p></p>
+<p><p>Animated race across 15 frames.  All values are made up for demonstration and are not Census estimates.</p></p>
 <p><p class="text-muted small">Source: <code>s9_barrace.html</code></p></p>
 <iframe src="s9_barrace.html" width="100%" height="820px" frameborder="0" style="border:none; border-radius:8px; box-shadow:0 2px 10px rgba(0,0,0,0.06); margin:1rem 0;"></iframe>
 <p><a id="s10"></a></p>
 <h2 id="10-same-bar2-wraplabel-off-gutterwidth-140">10. Same bar2 -- wraplabel(off) + gutterwidth(140)</h2>
-<p><p>Identical input to section 6, but with v0.7.3 label-wrap controls: force single-line labels and shrink the left gutter to 140 px.  Labels that would overflow get truncated with an ellipsis.  Useful for narrow grid embeds.</p></p>
+<p><p>Identical input to section 6, with the label options: <code>wraplabel(off)</code> keeps each label on one line, and <code>gutterwidth(140)</code> sets the left margin to 140 px.  A label that does not fit ends with an ellipsis.  Useful for narrow grid embeds.</p></p>
 <p><p class="text-muted small">Source: <code>s10_bar2_truncate.html</code></p></p>
 <iframe src="s10_bar2_truncate.html" width="100%" height="820px" frameborder="0" style="border:none; border-radius:8px; box-shadow:0 2px 10px rgba(0,0,0,0.06); margin:1rem 0;"></iframe>
 <p><a id="s11"></a></p>
 <h2 id="11-sparkta-pass-through-scatter-lfit-ci">11. sparkta pass-through -- scatter + lfit + CI</h2>
 <p><p>Non-map types fall through to Fahad Mirza's sparkta package (Chart.js).  Same dataset rendered as a scatter plot with a linear-fit line and CI band.</p></p>
 <p><p class="text-muted small">Source: <code>s11_sparkta_scatter.html</code></p></p>
-<div class="alert alert-warning small mb-2"><strong>Note: this iframe deliberately shows a scrollbar.</strong>  The sparkta (Chart.js) pass-through does not emit the <code>sparkta2-resize</code> postMessage that the parent listener uses to resize each iframe to match its content height.  Rather than silently clipping the scatter, this section opts out of auto-resize with <code>data-skip-resize="1"</code> and lets the iframe render a native scrollbar.  Every other section embeds a sparkta2-native output that speaks the resize protocol, so they fit their content with no scrollbar.</div>
+<div class="alert alert-warning small mb-2"><strong>Note: this iframe deliberately shows a scrollbar.</strong>  The sparkta (Chart.js) pass-through does not emit the <code>sparkta2-resize</code> postMessage that the parent listener uses to resize each iframe to match its content height.  Rather than silently clipping the scatter, this section opts out of auto-resize with <code>data-skip-resize="1"</code> and lets the iframe render a native scrollbar.  Every other section except 12 embeds a sparkta2-native output that speaks the resize protocol, so they fit their content with no scrollbar.</div>
 <iframe src="s11_sparkta_scatter.html" width="100%" height="500" data-skip-resize="1" style="border:none;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,0.06);margin:1rem 0;display:block;"></iframe>
 <p><a id="s12"></a></p>
 <h2 id="12-sparkta-pass-through-bar-over-region-stat-mean">12. sparkta pass-through -- bar over region, stat(mean)</h2>
-<p><p>Same call shape used in existing _datashare do-files: <code>type(bar) over(varname) stat(mean)</code> with multiple y-variables.  v0.7.1 keeps this path unchanged; opt in to sparkta2's D3-native bar by changing <code>type(bar)</code> to <code>type(bar2)</code>.</p></p>
+<p><p>A bar chart with <code>type(bar) over(varname) stat(mean)</code> and several y variables.  sparkta draws this chart.  For a bar chart from sparkta2's own D3 engine, use <code>type(bar2)</code> with one variable and <code>name()</code>, as in section 6.</p></p>
 <p><p class="text-muted small">Source: <code>s12_sparkta_bar.html</code></p></p>
 <iframe src="s12_sparkta_bar.html" width="100%" height="1920px" frameborder="0" style="border:none; border-radius:8px; box-shadow:0 2px 10px rgba(0,0,0,0.06); margin:1rem 0;"></iframe>
-<p><hr><p class="text-muted small">Built with sparkta2 v0.7.8 + webdoc2.  Each iframe is independent; the postMessage listener loaded below resizes every sparkta2-native iframe to match its content height (and sets scrolling="no"), except for iframes marked with <code>data-skip-resize="1"</code>, which keep their declared height and native scrollbar (see section 11).</p></p>
+<p><hr><p class="text-muted small">Built with sparkta2 and webdoc2.  Each iframe is independent; the postMessage listener loaded below resizes every sparkta2-native iframe to match its content height (and sets scrolling="no"), except for iframes marked with <code>data-skip-resize="1"</code>, which keep their declared height and native scrollbar (see section 11).</p></p>
 <p><script src="sparkta2_resize.js"></script></p>
 </body>
 </html>

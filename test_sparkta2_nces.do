@@ -1,7 +1,7 @@
 *! test_sparkta2_nces.do
 *! NCES EDGE district-level demo for sparkta2.
-*! Loads NCES_EDGE_Texas_District_Map.dta (1,018 Texas school districts) from
-*! the _datashare and renders the data on the bundled texas_districts.geojson
+*! Loads NCES_EDGE_Texas_District_Map.dta (1,018 Texas school districts; not
+*! included) and renders the data on the bundled texas_districts.geojson
 *! polygon boundaries (built from NCES EDGE SY2024-25 shapefile, simplified).
 *!
 *! 20 dashboard examples + 2 v0.7.x chart-type additions (donut over sdtyp,
@@ -32,13 +32,9 @@ if _rc display as text "Note: sparkta not installed; chart pass-throughs will be
 *-----------------------------------------------------------------------------
 * Load NCES EDGE Texas district data (not shipped with the package).
 * Set global sparkta2_nces_dta to the full path of your copy of
-* NCES_EDGE_Texas_District_Map.dta (a global driveuse pointing at a
-* shared-drive root also works).
+* NCES_EDGE_Texas_District_Map.dta.
 *-----------------------------------------------------------------------------
 local dta `"$sparkta2_nces_dta"'
-if `"`dta'"' == "" & `"$driveuse"' != "" {
-    local dta "${driveuse}/_datashare/NCES_EDGE/02_cleaned/NCES_EDGE_Texas_District_Map.dta"
-}
 capture confirm file `"`dta'"'
 if _rc {
     display as error "NCES_EDGE_Texas_District_Map.dta not found."

@@ -1,10 +1,10 @@
 *! test_sparkta2_enginecheck.do
-*! Regression battery for the engine version check in sparkta2_findfile
-*! (v0.8.12).  Run from the repository folder:  stata-mp -b do test_sparkta2_enginecheck.do
+*! Checks the engine version check in sparkta2_findfile.
+*! Run from the repository folder:  stata-mp -b do test_sparkta2_enginecheck.do
 *!
 *! -net install, replace- updates the ado files but leaves .js files alone,
-*! so an upgraded install used to keep the engine from the older release.
-*! Each case plants a situation and checks which engine file is returned.
+*! so sparkta2_findfile compares the version in each engine file with the ado
+*! version.  Each case plants a situation and checks which file is returned.
 *! PLUS is pointed at a scratch folder, so the real install is not touched,
 *! and the "remote" is this repository folder, so no network is needed.
 

@@ -1,151 +1,37 @@
-*! sparkta2 v0.8.14  2026-11-14
-*!
-*! New in 0.8.14: missing map values draw as no data.  A missing
-*!   value reaches the engine as JSON null, and the engine read null as 0,
-*!   so a feature with no value was colored as a real zero (or as the
-*!   zeroneutral shade) and pulled the class breaks toward 0.  Missing
-*!   values now draw grey, stay out of the class breaks, and show N/A in
-*!   the tooltip.  Hexbin maps leave such points out of the hexagons.
-*!   Maps without missing values are unchanged.
-*!
-*! New in 0.8.13: maps that do not use the county file.  overlays() with a
-*!   variable outlines its groups on a GeoJSON geography (texas_districts);
-*!   it was skipped without a message.  A layer token (states, nation) on
-*!   a GeoJSON geography prints a note.  The default projection follows
-*!   the geography: texas_* and tx_* files get albers_tx, other custom
-*!   geographies get an Albers projection centered on their features;
-*!   before, all of them got albers_usa and leaned.
-*!
-*! New in 0.8.12: an upgrade no longer keeps the engine from the release
-*!   it replaced.  -net install, replace- updates the ado files but not the
-*!   two engine .js files, so maps and charts went on drawing with the old
-*!   engine and newer options could fail without a message.  Each engine
-*!   file now carries its version on the first line; sparkta2_findfile
-*!   compares it with the ado version and replaces a copy that does not
-*!   match (from PLUS/s/sparkta2/, downloading it if needed), or says so
-*!   when it cannot.
-*!
-*! New in 0.8.11: maps and charts stay valid under -set dp comma- and keep
-*!   full precision for large values; sparkta2_dashboard takes quoted paths
-*!   with spaces and writes iframe paths relative to the dashboard; a
-*!   leading ~ works in rasterimage() and when opening the page; notes for
-*!   out-of-range bins(), unknown scheme()/mode(); the dispatcher rejects a
-*!   repeated or multi-word type(), hints at type(map) when id() is given
-*!   without a type, and names duplicate sparkta installs when sparkta fails.
-*!   DEFAULT LOOK CHANGED: pages and charts are neutral by default (neutral
-*!   page colors, system fonts, tableau10 donut colors).  The authors' house
-*!   style is now opt-in only; for the previous look add
-*!   tx2036style scheme(tx2036).  An unknown scheme() falls back to the
-*!   neutral default with a note.
-*!
-*! New in 0.8.10: native chart and map labels display exactly as in the data
-*!   ($ and backtick text kept, no HTML entities in legends, a closing
-*!   script tag in a label no longer breaks the page); title, subtitle and
-*!   note all display as plain text; a donut stops with an error when its
-*!   values are negative or sum to zero.
-*!
-*! New in 0.8.9: r()/e() preserved for the hand-off (marginsplot, eventstudy,
-*!   matrix(r(table))); type-named variables stay variables with type();
-*!   routing by option name, not option text; over() donuts to sparkta;
-*!   absolute export() for sparkta; point/bivariatemap/horizontalbar aliases.
-*!
-*! New in 0.8.8: works with sparkta 3.6.1's syntax (type as the first word);
-*!   both forms accepted for every type, hand-off written for the installed
-*!   sparkta; dispatcher fixes (no type, type( inside text, ty(), donut).
-*!
-*! New in 0.8.7: map zero handling is opt-in (zeroneutral, zerolabel());
-*!   named d3 schemes interpolate past 9 classes, so barrace and large
-*!   donuts/over() groups no longer render blank.
-*!
-*! New in 0.8.6: option names read the same on every Stata version (older
-*!   Stata rejected tx2036style; see the chart/map/writehtml headers).
-*!
-*! Previously 0.8.5  (line2 default axis labels on the correct axes)
-*!
-*! New in 0.8.4 (line2): axis titles are drawn from xlabel()/ylabel(), which
-*!   previously reached the engine but were used only in the hover tooltip, so
-*!   a chart that named both axes still rendered them unlabelled.  Numeric tick
-*!   labels drop the locale group separator, so a year reads 2022 rather than
-*!   2,022.
-*!
-*! Previously 0.8.3  2026-09-21
-*!
-*! New in 0.8.3: line2 renders series that cross zero -- the y-axis now
-*!   spans the actual data range instead of starting at zero, a zero line
-*!   is drawn when the series has both signs, and tooltip rows are
-*!   labelled from ylabel()/xlabel().  Repository moved to
-*!   github.com/ericabooth/sparkta2-stata-public.
-*!
-*! Previously 0.8.2  2026-08-12
-*! sparkta + interactive choropleth maps + native D3 charts in one command.
-*!
-*! New in 0.8.2: linecolor()/linewidth() + basemapcolor()/basemapwidth()
-*!   restyle the base feature borders and the backdrop outline (maps).
-*! New in 0.8.1: classes()/breaks() classification; variable-label legend
-*!   defaults; scalebar + northarrow; overlaycolors()/overlaywidths()/
-*!   overlaydash(); Mata asset splice (Windows spaced-path fix).
-*!
-*! Dispatcher:
-*!   type(map|bivariate|choropleth|hexbin|points)     -> sparkta2_map   (D3 map engine)
-*!   type(donut|divbar|barrace|bar2|line2)            -> sparkta2_chart (D3 chart engine)
-*!   everything else (incl. bar, line, scatter, ...)  -> sparkta (Fahad Mirza)
-*!
-*! New in 0.8.0:
-*!   - dashtab(varname): higher-order tabs above the output — one FULL map
-*!     or chart per level of the variable.  Where over() breaks out
-*!     subgroups within a chart and by() makes small multiples, dashtab()
-*!     switches between entirely different figures (e.g. counties vs
-*!     school districts vs regions), each tab with its own geography via
-*!     dashtabgeo()/dashtablayer()/dashtabidwidth().  dashtabstyle(tabs|
-*!     buttons) picks the bar style.  Native map + chart types only; for
-*!     sparkta pass-through types build one file per level and combine
-*!     with sparkta2_dashboard, tabs.
-*!   - overlays(list): checkbox-toggleable overlay layers on maps.  Tokens
-*!     are topojson objects (states, nation) drawn as boundary meshes, or
-*!     data variables: focused features are dissolved client-side by the
-*!     variable's value (topojson.merge) into labelled group boundaries —
-*!     regions on top of counties with no extra shapefile.
-*!   - maplabels + labelsize(): toggleable feature name labels.
-*!   - rasterimage()/rasterbounds()/rasteropacity(): offline georeferenced
-*!     image layer under the data layer (base64-embedded).
-*!   - sparkta2_dashboard, tabs: tabbed (instead of long-scroll) dashboard.
-*!
-*! New in 0.7.7:
-*!   - Iframe auto-resize protocol: every sparkta2-native HTML output emits a
-*!     postMessage of type "sparkta2-resize" with its rendered content height
-*!     on load / resize / DOM mutation.  Parent pages (sparkta2_dashboard
-*!     and the companion webdoc2 demos) listen for the message and grow
-*!     each iframe to fit its content + set scrolling="no", so embeds never
-*!     get clipped behind a scrollbar.  Iframes marked with the HTML
-*!     attribute  data-skip-resize="1"  are exempted from the auto-resize
-*!     (use for sparkta / Chart.js pass-throughs that don't emit the
-*!     postMessage and should keep their native scrollbar).
-*!
-*! Earlier highlights:
-*!   - 0.7.3 chart options: wraplabel(auto|on|off) + gutterwidth(N) (chart).
-*!   - 0.7.1 backward-compat rename: native bar -> bar2, native line -> line2;
-*!           type(bar)/type(line) continue forwarding to sparkta unchanged.
-*!   - 0.7.0 chart engine + native types donut, divbar (Pew-style), barrace.
-*!   - 0.6.1 Texas-tuned Albers projection + projection()/rotate()/parallels()
-*!           /center() overrides on map.
-*!   - 0.6.0 datatable + CSV download, animate (scroll-into-view fade-in),
-*!           Export menu (PNG/SVG/Print/View data), tx2036style brand option,
-*!           downloadpos(side|below|none).
-*!
-*! Engines and helpers (Stata only auto-loads one program per ado file,
-*! so named sub-programs each need their own file):
-*!   Map:   sparkta2_map.ado, sparkta2_writehtml.ado, sparkta2_engine.js
-*!   Chart: sparkta2_chart.ado, sparkta2_chart_writehtml.ado, sparkta2_chart_engine.js
-*!   Shared: sparkta2_findfile.ado, sparkta2_embedjs.ado,
-*!           sparkta2_streamfile.ado, sparkta2_appendfile.ado, sparkta2_open.ado
-*!
-*! Map engine builds on:
-*!   https://observablehq.com/@d3/bivariate-choropleth
-*!   https://observablehq.com/@mbostock/methods-of-comparison-compared
-*! Chart engine builds on:
-*!   https://observablehq.com/@d3/bar-chart-race
-*!   https://observablehq.com/@d3/diverging-stacked-bar-chart/2
-*!   https://d3-graph-gallery.com/donut.html
+*! sparkta2 v0.8.15  2026-12-24
+*! sparkta2: interactive D3 maps and charts; passes other chart types to sparkta
+*
+* The version history is in help sparkta2 and in the README on GitHub.
+*
+* Dispatcher:
+*   type(map|bivariate|choropleth|hexbin|points)     -> sparkta2_map   (D3 map engine)
+*   type(donut|divbar|barrace|bar2|line2)            -> sparkta2_chart (D3 chart engine)
+*   everything else (incl. bar, line, scatter, ...)  -> sparkta (Fahad Mirza)
+*
+* Engines and helpers (Stata only auto-loads one program per ado file,
+* so named sub-programs each need their own file):
+*   Map:   sparkta2_map.ado, sparkta2_writehtml.ado, sparkta2_engine.js
+*   Chart: sparkta2_chart.ado, sparkta2_chart_writehtml.ado, sparkta2_chart_engine.js
+*   Shared: sparkta2_version.ado, sparkta2_findfile.ado, sparkta2_embedjs.ado,
+*           sparkta2_streamfile.ado, sparkta2_appendfile.ado, sparkta2_open.ado
+*   Several pages in one: sparkta2_dashboard.ado
+*
+* Iframe height: every page that sparkta2 draws itself sends its parent page a
+*   postMessage of type "sparkta2-resize" with its content height, when it
+*   loads and whenever elements are added or removed.  sparkta2_dashboard and
+*   the webdoc2 demo listen for the message, size each iframe to its content,
+*   and set scrolling="no".  The demo's listener leaves an iframe with the HTML
+*   attribute  data-skip-resize="1"  alone (for sparkta / Chart.js pages, which
+*   do not send the message).  Pages built by sparkta2_dashboard do not check
+*   the attribute; there, set heights() large enough for a sparkta page.
+*
+* Map engine builds on:
+*   https://observablehq.com/@d3/bivariate-choropleth
+*   https://observablehq.com/@mbostock/methods-of-comparison-compared
+* Chart engine builds on:
+*   https://observablehq.com/@d3/bar-chart-race
+*   https://observablehq.com/@d3/diverging-stacked-bar-chart/2
+*   https://d3-graph-gallery.com/donut.html
 
 program define sparkta2
     version 17.0
@@ -233,7 +119,6 @@ program define sparkta2
     local _dashtab `"`dashtab'"'
     local _hasid = (`"`id'"' != "")
     local _export  `"`export'"'
-    local _rest_noexp `"`macval(options)'"'
     local options `"`macval(_useropts)'"'
 
     if "`type'" != "" & `: list type in _map_types' {
@@ -282,7 +167,10 @@ program define sparkta2
         if !`_abs' {
             local _e `"`c(pwd)'/`macval(_e)'"'
         }
-        local options `"`macval(_rest_noexp)' export(`"`_e'"')"'
+        * Take only export() out; every other option goes on to sparkta.
+        local 0 `", `macval(_useropts)'"'
+        syntax [, EXPort(string) *]
+        local options `"`macval(options)' export(`"`_e'"')"'
     }
 
     * Write the call in the syntax the installed sparkta expects.

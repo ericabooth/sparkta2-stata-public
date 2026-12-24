@@ -1,4 +1,4 @@
-/* sparkta2-engine 0.8.14 -- sparkta2_findfile reads this line; it must match the ado version */
+/* sparkta2-engine 0.8.15 -- sparkta2_findfile reads this line; it must match the ado version */
 /* sparkta2_engine.js -- D3 choropleth + bivariate + hexbin + points map engine
    Builds on:
      https://observablehq.com/@d3/bivariate-choropleth
@@ -21,15 +21,16 @@
      - Export menu: PNG, SVG, CSV download + view-data table + print-to-PDF
      - Animate-on-view (IntersectionObserver-gated fade-in)
      - Small-multiples mode
-     - v0.8.0: overlay layers with checkbox toggles (boundary mesh of any
+     - Overlay layers with checkbox toggles (boundary mesh of any
        topo object, or client-side dissolve of the focused layer by a
-       data variable via topojson.merge), georeferenced raster image
-       layer, toggleable feature name labels; dashtab re-render protocol
-       (the page bootstrap calls sparkta2Render once per tab switch)
-     - v0.8.1: classification control (classes: quantile|jenks|equal|std,
-       or explicit breaks) for choropleth/bivariate/hexbin scales; miles
-       scale bar (zoom-aware) + north arrow furniture; per-overlay
-       color/width/dash styling
+       data variable via topojson.merge), with color, width, and dash
+       settings for each overlay
+     - Georeferenced raster image layer, toggleable feature name labels
+     - Dashtab re-render protocol (the page bootstrap calls sparkta2Render
+       once per tab switch)
+     - Classification control (classes: quantile|jenks|equal|std, or
+       explicit breaks) for choropleth/bivariate/hexbin scales
+     - Miles scale bar (follows the zoom) and north arrow
 */
 (function () {
   "use strict";
@@ -1219,6 +1220,27 @@
         .text(lblTxt);
     }
 
+    // Length of a legend text in the 12px sans-serif that .legend text uses.
+    // It is measured on a canvas because an SVG text in a hidden tab or
+    // iframe measures 0.
+    var legendCtx = document.createElement("canvas").getContext("2d");
+    function legendLength(s) {
+      legendCtx.font = "12px sans-serif";
+      return legendCtx.measureText(s).width;
+    }
+
+    // Write an axis label of the bivariate legend, with its arrow, and return
+    // its length.  A label longer than maxLen ends in "…" and shows its full
+    // text on hover.
+    function axisLabel(textSel, label, maxLen) {
+      label = String(label);
+      var n = label.length, s = label + " →";
+      while (n > 1 && legendLength(s) > maxLen) s = label.slice(0, --n).trim() + "… →";
+      textSel.text(s);
+      if (n < label.length) textSel.append("title").text(label);
+      return legendLength(s);
+    }
+
     function drawLegend(panel, palette) {
       panel.gLegend.selectAll("*").remove();
       var lx = panel.w - panel.margin.right + 14;
@@ -1232,19 +1254,30 @@
 
       if (palette.mode === "bivariate") {
         var k = Math.max(14, Math.min(24, Math.round((panel.margin.right - 60) / nBins)));
-        panel.gLegend.append("text").attr("x", 0).attr("y", -8)
+        var side = nBins * k;
+        var legendTitle = panel.gLegend.append("text").attr("x", 0).attr("y", -8)
           .attr("font-weight", 600).text("Bivariate scale");
         d3.cross(d3.range(nBins), d3.range(nBins)).forEach(function (pair) {
           var i = pair[0], j = pair[1];
           panel.gLegend.append("rect")
             .attr("x", i * k).attr("y", (nBins - 1 - j) * k)
             .attr("width", k).attr("height", k)
-            .attr("fill", biv[j * nBins + i]);
+            .attr("fill", biv[j + i * nBins]);   // i = x class, j = y class, as in colorFn
         });
-        panel.gLegend.append("text").attr("x", 0).attr("y", nBins * k + 14).text(palette.xLab + " →");
-        panel.gLegend.append("text")
-          .attr("transform", "translate(" + (nBins * k + 12) + "," + (nBins * k) + ") rotate(-90)")
-          .text(palette.yLab + " →");
+        axisLabel(panel.gLegend.append("text").attr("x", 0).attr("y", side + 14),
+          palette.xLab, panel.margin.right - 16);
+        // The y label rises from the foot of the squares.  If it is longer than
+        // they are, the squares move down by the difference, so that the label
+        // ends below the title.  It may use the height of the map, less the
+        // text under the squares.
+        var under = meta.zeroneutral ? 37 : 18;
+        var yLen = axisLabel(panel.gLegend.append("text")
+          .attr("transform", "translate(" + (side + 12) + "," + side + ") rotate(-90)"),
+          palette.yLab, Math.max(side, panel.h - ly - under));
+        if (yLen > side) {
+          legendTitle.attr("y", -8 - (yLen - side));
+          panel.gLegend.attr("transform", "translate(" + lx + "," + (ly + yLen - side) + ")");
+        }
         if (meta.zeroneutral) {
           panel.gLegend.append("rect")
             .attr("x", 0).attr("y", nBins * k + 24)

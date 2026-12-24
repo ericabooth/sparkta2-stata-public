@@ -1,67 +1,51 @@
 *! sparkta2_chart v0.8.11  2026-11-09
-*! v0.8.11 2026-11-09: numbers are written with a period decimal point under
-*!   -set dp comma- (restored afterwards) and with 15 significant digits for
-*!   doubles (_s2c_num); temp-file "(file ... not found)" notes are gone.
-*!   Default look changed: type(donut) defaults to the neutral tableau10
-*!   palette (was tx2036) and the page uses neutral colors.  For the
-*!   previous look add tx2036style scheme(tx2036).  An unknown scheme()
-*!   falls back to the default for the chart type with a note.
-*! v0.8.10 2026-11-09: name()/over()/level() labels keep $ and backtick text
-*!   (block-form writes, macval); JSON strings escaped by _s2c_js; a donut
-*!   with negative values or a zero total stops with r(459).
-*! v0.8.6 2026-11-08: option names now read the same on every Stata version.
-*!   Older Stata kept the capitals after a digit (TX2036STyle, D3PATH,
-*!   ISTX2036Style), so tx2036style was "not allowed" and internal calls
-*!   failed with "option ... required"; the tails are now lowercase.
-*! D3-native non-map chart types for sparkta2.
-*!
-*! v0.8.0: dashtab(varname) — higher-order tabs, mirroring the map side.
-*!   Where over() splits within a chart and by() makes small multiples,
-*!   dashtab() renders one FULL chart per level of the variable and puts a
-*!   tab bar above the output (dashtabstyle(tabs|buttons)).  Levels come
-*!   from levelsof on the active sample (2–10 required); tab labels come
-*!   from the string value / value label / number, with "|" swapped to "/".
-*!   Rows with a missing dashtab value belong to no tab.  A plain call is
-*!   simply ntabs==1 with no tab bar — same row/JSON/render pipeline, so
-*!   both paths are exercised by every run.  New return scalar n_tabs.
-*!
-*! v0.7.9: asset discovery now goes through sparkta2_findfile (new charts
-*!   option), so the chart engine and d3.min.js resolve from the adopath,
-*!   the PLUS/s/sparkta2/ cache, or the auto-download mirror, exactly like
-*!   the map types.  Previously two bare -findfile- calls errored r(601) on
-*!   any install where net install had placed only the ado files.
-*!
-*! Supported types:
-*!   donut    : ring chart, one slice per row
-*!   bar2     : sparkta2-native vertical or horizontal bars
-*!              (renamed from bar in v0.7.1 to preserve sparkta's bar API)
-*!   line2    : sparkta2-native line chart (renamed from line in v0.7.1)
-*!   divbar   : Pew-style diverging stacked bar for Likert/survey items
-*!              (long-form input: item x level x share)
-*!   barrace  : "bar chart race" -- animated horizontal bar chart over time()
-*!
-*! All chart types inherit the v0.6.0 Export menu (PNG/SVG/CSV/Print/View
-*! data), the v0.6.0 `animate' option, and the v0.6.0 `datatable' option.
-*!
-*! Why bar2 / line2 instead of bar / line:
-*!   sparkta (Fahad Mirza) already implements type(bar) and type(line) via
-*!   Chart.js, with its own multi-variable / stat() / fit() syntax.  Reusing
-*!   those names for the sparkta2-native D3 versions would silently break
-*!   every existing do-file that called the sparkta versions.  v0.7.1 keeps
-*!   bar / line forwarding to sparkta and exposes the new D3 engine as
-*!   bar2 / line2.
-*!
-*! Data-shape conventions:
-*!   donut    sparkta2 value,  name(category)                              type(donut)
-*!   bar2     sparkta2 value,  name(category) [over(group)]                type(bar2)
-*!            [horizontal] [stacked] [normalize]
-*!   line2    sparkta2 y x,                                  [over(series)] type(line2)
-*!   divbar   sparkta2 share,  name(item) level(response_level) ///
-*!                             levelorder("a|b|c|d|e") [centerlevel(c)]    type(divbar)
-*!   barrace  sparkta2 value,  name(category) time(year)                   type(barrace)
-*!
-*! All numeric inputs in `varlist' are required.  Stata `[if] [in]'
-*! qualifiers are honored row-by-row (excluded rows do not ship).
+*! sparkta2_chart: donut, bar2, line2, divbar, and barrace charts for sparkta2
+*
+* Supported types:
+*   donut    : ring chart, one slice per row (values must be non-negative
+*              with a positive sum)
+*   bar2     : sparkta2-native vertical or horizontal bars
+*   line2    : sparkta2-native line chart
+*   divbar   : Pew-style diverging stacked bar for Likert/survey items
+*              (long-form input: item x level x share)
+*   barrace  : "bar chart race" -- animated horizontal bar chart over time()
+*
+* All chart types have the Export menu (PNG/SVG/CSV/Print/View data), the
+* `animate' option, and the `datatable' option.
+*
+* Why bar2 / line2 instead of bar / line:
+*   sparkta (Fahad Mirza) draws type(bar) and type(line) with Chart.js, with
+*   its own multi-variable / stat() / fit() syntax.  Those two names go to
+*   sparkta, so do-files written for sparkta work unchanged, and the D3
+*   versions have names of their own.
+*
+* dashtab(varname): higher-order tabs, as on the map side.  Where over()
+*   splits within a chart and by() makes small multiples, dashtab() renders
+*   one FULL chart per level of the variable and puts a tab bar above the
+*   output (dashtabstyle(tabs|buttons)).  Levels come from levelsof on the
+*   active sample (2 to 10 required); tab labels come from the string value /
+*   value label / number, with "|" swapped to "/".  Rows with a missing
+*   dashtab value belong to no tab.  A plain call has one tab and no tab
+*   bar, and uses the same code.
+*
+* Data-shape conventions:
+*   donut    sparkta2 value,  name(category)                              type(donut)
+*   bar2     sparkta2 value,  name(category) [over(group)]                type(bar2)
+*            [horizontal] [stacked] [normalize]
+*   line2    sparkta2 y x,                                  [over(series)] type(line2)
+*   divbar   sparkta2 share,  name(item) level(response_level) ///
+*                             levelorder("a|b|c|d|e") [centerlevel(c)]    type(divbar)
+*   barrace  sparkta2 value,  name(category) time(year)                   type(barrace)
+*
+* All numeric inputs in `varlist' are required.  Stata `[if] [in]'
+* qualifiers are honored row-by-row (excluded rows do not ship).
+*
+* Defaults: type(donut) uses the neutral tableau10 palette, divbar rdbu, and
+* the other charts blues; an unknown scheme() prints a note and the default
+* is used.  Numbers are written with a period decimal point under any
+* -set dp- setting and with 15 significant digits for doubles (_s2c_num).
+* Labels keep $ and backtick text (block-form writes, macval), and JSON
+* strings are escaped by _s2c_js.
 
 program define sparkta2_chart, rclass
     version 17.0

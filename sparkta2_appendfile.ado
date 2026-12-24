@@ -1,17 +1,15 @@
 *! sparkta2_appendfile v0.3.0  2026-08-12
-*! Close an open file handle, append another file's contents byte-for-byte,
-*! then reopen the same handle in append mode.  Bypasses Stata's file write
-*! parser so arbitrary content (minified JS with `"' sequences, lines past
-*! the macro length limit, base64 blobs) can be embedded safely.
-*!
-*! v0.3.0: the copy is done in MATA (fopen/fread/fwrite), replacing the old
-*!   `shell cat` / `shell type` round-trip.  The shell version broke on
-*!   Windows in two ways a user hit in the wild: cmd's `type` rejects the
-*!   forward-slash paths Stata produces, and paths with spaces (OneDrive /
-*!   Google Drive folders) fell apart in cmd quoting.  Mata reads and
-*!   writes the bytes directly -- no shell, no slash direction, no quoting,
-*!   no console window flashing per call on Windows -- and a missing source
-*!   file now raises a hard error instead of silently splicing nothing.
+*! sparkta2_appendfile: copies a file byte for byte into an open output file
+*
+* Close an open file handle, append another file's contents byte-for-byte,
+* then reopen the same handle in append mode.  Bypasses Stata's file write
+* parser so arbitrary content (minified JS with `"' sequences, lines past
+* the macro length limit, base64 blobs) can be embedded safely.
+*
+* The copy is done in Mata (fopen/fread/fwrite), without the operating
+* system's shell, so the direction of slashes, spaces in folder names, and
+* quoting do not matter, and Windows opens no console window.  A missing
+* source file stops with an error.
 program define sparkta2_appendfile
     version 17.0
     syntax , FH(name) PATH(string) OUTPATH(string)

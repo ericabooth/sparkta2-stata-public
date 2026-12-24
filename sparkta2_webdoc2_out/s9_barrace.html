@@ -37,6 +37,13 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
 .chartcard .race-time{font:30px sans-serif;font-weight:700;fill:#94a3b8;text-anchor:end;}
 #tooltip{position:absolute;pointer-events:none;background:rgba(15,23,42,.94);color:#fff;padding:8px 10px;border-radius:6px;font-size:12px;line-height:1.4;opacity:0;transition:opacity .12s;max-width:280px;z-index:30;box-shadow:0 4px 10px rgba(0,0,0,.18);}
 .note{margin-top:14px;color:var(--muted);font-size:.78rem;}
+.dashtabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;border-bottom:2px solid var(--line);}
+.dashtabs button{appearance:none;background:none;border:none;border-bottom:3px solid transparent;padding:8px 14px;font-size:.92rem;font-weight:600;color:var(--muted);cursor:pointer;margin-bottom:-2px;font-family:inherit;}
+.dashtabs button:hover{color:var(--ink);}
+.dashtabs button.active{color:var(--accent);border-bottom-color:var(--accent);}
+.dashtabs.buttons{border-bottom:none;gap:8px;}
+.dashtabs.buttons button{border:1px solid var(--line);border-radius:999px;padding:7px 16px;margin-bottom:0;background:#fff;}
+.dashtabs.buttons button.active{background:var(--ink);color:#fff;border-color:var(--ink);}
 #chart-footer{display:none;justify-content:flex-end;align-items:center;gap:8px;padding:8px 0 0;border-top:1px solid var(--line);margin-top:8px;}
 #chart-footer.active{display:flex;}
 #chart-footer button{padding:4px 10px;font-size:.8rem;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);cursor:pointer;}
@@ -62,7 +69,7 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
 #datatable .dt-table td{padding:5px 10px;border-bottom:1px solid #f1f5f9;color:#334155;}
 #datatable .dt-table tr:hover td{background:#f8fafc;}
 #datatable .dt-truncated{padding:8px 12px;border-top:1px solid var(--line);color:var(--muted);font-size:.78rem;background:#f8fafc;border-radius:0 0 8px 8px;}
-@media print {.controls{display:none !important;}#tooltip{display:none !important;}#datatable{display:none !important;}.panels{grid-template-columns:1fr !important;}body{background:#fff;}}
+@media print {.controls{display:none !important;}.dashtabs{display:none !important;}#tooltip{display:none !important;}#datatable{display:none !important;}.panels{grid-template-columns:1fr !important;}body{background:#fff;}}
 </style>
 <script>
 // https://d3js.org v7.9.0 Copyright 2010-2023 Mike Bostock
@@ -70,6 +77,7 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
 
 </script>
 <script>
+/* sparkta2-engine 0.8.15 -- sparkta2_findfile reads this line; it must match the ado version */
 /* sparkta2_chart_engine.js -- D3 v7 engine for native (non-map) sparkta2 chart types.
    Builds on:
      https://observablehq.com/@d3/bar-chart-race
@@ -83,13 +91,41 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
      divbar   : Pew-style diverging stacked bar for Likert / survey items
      barrace  : animated bar chart over time()
 
+   directlabels on bar charts: value labels render on every bar variant
+   (single, grouped, stacked; horizontal and vertical).  Stacked segments
+   get a centered contrast-aware label when the segment is wide enough,
+   as in divbar; single and grouped bars get the value at the bar end.
+
    Shared infrastructure (mirrors sparkta2_engine.js):
      Tooltip div, Export menu (PNG / SVG / CSV / Print to PDF / View data),
      data-table panel, animate-on-view (IntersectionObserver), per-row
      tooltipvars table.
+
+   Colors: the default categorical palette is the neutral tableau10
+     (d3.schemeTableau10), extended by interpolation past ten categories;
+     the author's house palette is used only for scheme(tx2036).
+
+   bar2: negative values are drawn from a zero line (single-series and
+     grouped; a diverging scheme colors bars by sign).  over() legends wrap
+     onto extra rows (with a "+N more" entry past six rows), and the plot
+     moves down to make room.  Vertical category labels thin out past 30
+     categories, and a word too long for the gutter is broken.
+
+   dashtab() tab switching: render() can be called repeatedly on the same
+     page.  Each call first stops the previous render's barrace playback
+     timer and disconnects any still-pending animate-on-view
+     IntersectionObserver, and then rebuilds the chart.
 */
 (function () {
   "use strict";
+
+  // ---- Cross-render guards (v0.8.0) ------------------------------------
+  // The dashtab bootstrap calls render() once per tab switch, so anything a
+  // render leaves running (the barrace setTimeout chain, an unfired
+  // IntersectionObserver) must be stopped at the top of the next call --
+  // otherwise the old race keeps stepping detached DOM nodes forever.
+  var _raceTimer = null;   // barrace playback handle: { stop: function() }
+  var _animIO = null;      // pending animate-on-view IntersectionObserver
 
   // ---- Shared helpers --------------------------------------------------
   function esc(s) {
@@ -108,6 +144,20 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
     if (v == null || !Number.isFinite(+v)) return "N/A";
     return d3.format(".1f")(+v) + "%";
   }
+  // Tick labels for a numeric axis.  d3's default applies the locale group
+  // separator, so a year came out as "2,022".  A year is the commonest
+  // numeric x in this package, and a separator helps nobody below five
+  // digits, so whole numbers in that range print plain.
+  function axisNumFmt(scale) {
+    var d = scale.domain();
+    // Above five digits a separator genuinely helps, so leave those alone.
+    if (d.some(function (v) { return Math.abs(+v) >= 100000; })) return null;
+    // Decide per tick, not per domain: a decimal-year axis has a fractional
+    // domain but d3 still picks whole-number ticks, and those must read 2022.
+    return function (v) {
+      return (Math.abs((+v) % 1) < 1e-9) ? d3.format("d")(+v) : d3.format(".2~f")(+v);
+    };
+  }
   function luminance(hex) {
     // Convert #rrggbb to relative luminance for label-contrast picking.
     var m = /^#?([0-9a-f]{6})$/i.exec(hex || "");
@@ -122,22 +172,54 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
   function labelFill(hex) { return luminance(hex) > 0.55 ? "#1f2937" : "#ffffff"; }
 
   // Palettes
+  // NEUTRAL_PALETTE is the default categorical palette (d3.schemeTableau10;
+  // the literal copy covers a d3 build that lacks it).  TX2036_PALETTE is the
+  // authors' house palette: opt-in only, through scheme(tx2036).
+  var NEUTRAL_PALETTE = (d3.schemeTableau10 && d3.schemeTableau10.length === 10)
+    ? d3.schemeTableau10.slice()
+    : ["#4e79a7","#f28e2c","#e15759","#76b7b2","#59a14f",
+       "#edc949","#af7aa1","#ff9da7","#9c755f","#bab0ab"];
   var TX2036_PALETTE = ["#1B2D55","#D44500","#2B6CB0","#6C7A8D","#7A9D54",
                        "#A67B36","#9C5BA5","#3F8A8C","#C0392B","#F1A208"];
-  function seqScheme(name, k) {
+  var CAT_SCHEMES = { tableau10: NEUTRAL_PALETTE, tx2036: TX2036_PALETTE };
+  // Categorical palette of exactly n colors.  The first base.length colors
+  // are the palette itself; past that, each further round repeats the hues
+  // interpolated toward white (odd rounds) or black (even rounds), so every
+  // category keeps a distinct color instead of collapsing into one ramp.
+  function catPalette(base, n) {
+    n = Math.max(1, n || base.length);
+    return d3.range(n).map(function (i) {
+      var c = base[i % base.length];
+      var round = Math.floor(i / base.length);
+      if (round === 0) return c;
+      var t = Math.min(0.75, 0.25 + 0.2 * Math.floor((round - 1) / 2));
+      return d3.interpolateRgb(c, round % 2 === 1 ? "#ffffff" : "#000000")(t);
+    });
+  }
+  function seqScheme(name, k, lo) {
     k = k || 7;
+    lo = (lo == null) ? 0.15 : lo;
     var map = {
       blues: d3.schemeBlues, reds: d3.schemeReds, greens: d3.schemeGreens,
       oranges: d3.schemeOranges, purples: d3.schemePurples, greys: d3.schemeGreys
     };
     if (map[name] && map[name][k]) return map[name][k];
+    // d3's ready-made schemes only cover 3-9 classes; interpolate outside that
+    // range instead of returning undefined (which left charts blank).
+    var interp = {
+      blues: d3.interpolateBlues, reds: d3.interpolateReds, greens: d3.interpolateGreens,
+      oranges: d3.interpolateOranges, purples: d3.interpolatePurples, greys: d3.interpolateGreys
+    };
+    if (interp[name]) return d3.quantize(function (t) { return interp[name](lo + (1 - lo) * t); }, k);
     if (name === "viridis") return d3.range(k).map(function (i) { return d3.interpolateViridis(i / (k - 1)); });
     if (name === "magma")   return d3.range(k).map(function (i) { return d3.interpolateMagma(i / (k - 1)); });
     if (name === "inferno") return d3.range(k).map(function (i) { return d3.interpolateInferno(i / (k - 1)); });
     if (name === "plasma")  return d3.range(k).map(function (i) { return d3.interpolatePlasma(i / (k - 1)); });
     if (name === "cividis") return d3.range(k).map(function (i) { return d3.interpolateCividis(i / (k - 1)); });
-    if (name === "tx2036")  return TX2036_PALETTE;
-    return d3.schemeBlues[k];
+    // Categorical schemes return at least the whole palette, so callers
+    // that index into it see the same colors whatever k they asked for.
+    if (CAT_SCHEMES[name]) return catPalette(CAT_SCHEMES[name], Math.max(k, CAT_SCHEMES[name].length));
+    return d3.schemeBlues[k] || d3.quantize(function (t) { return d3.interpolateBlues(lo + (1 - lo) * t); }, k);
   }
   function divScheme(name, k) {
     k = k || 9;
@@ -150,6 +232,17 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
 
   // ---- Main render -----------------------------------------------------
   function render(cfg) {
+    // Re-entrancy: kill whatever the previous render left running before
+    // touching the DOM (see the module-level guard declarations above).
+    if (_raceTimer) {
+      try { _raceTimer.stop(); } catch (e) {}
+      _raceTimer = null;
+    }
+    if (_animIO) {
+      try { _animIO.disconnect(); } catch (e) {}
+      _animIO = null;
+    }
+
     var meta = cfg.meta || {};
     var data = cfg.data || [];
     var tipvars = cfg.tooltipvars || [];
@@ -434,10 +527,12 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
         entries.forEach(function (e) {
           if (e.isIntersecting && !fired) {
             fired = true; io.disconnect();
+            if (_animIO === io) _animIO = null;
             runEntryAnim(animTargets);
           }
         });
       }, { threshold: 0.2 });
+      _animIO = io;  // v0.8.0: let the next render() disconnect an unfired observer
       io.observe(target);
     }
     function runEntryAnim(targets) {
@@ -484,6 +579,10 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
         }
         if (t.finalAttr) {
           Object.keys(t.finalAttr).forEach(function (k) {
+            // fromAttr keys already restore-tween to their captured values;
+            // overwriting them here would clobber per-element geometry
+            // (e.g. divbar segment widths) with a shared final value.
+            if (t.fromAttr && (k in t.fromAttr)) return;
             tr.attr(k, t.finalAttr[k]);
           });
         }
@@ -505,7 +604,7 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
       var cy = pad + innerH / 2;
 
       // Color palette
-      var palette = seqScheme(meta.scheme || "tx2036", Math.max(3, data.length));
+      var palette = seqScheme(meta.scheme || "tableau10", Math.max(3, data.length));
       if (palette.length < data.length) {
         // Extend palette by interpolating
         var ext = d3.range(data.length).map(function (i) {
@@ -567,7 +666,7 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
           .style("font-size", "20px").style("font-weight", 600).style("fill", "#1f2937")
           .attr("dy", "-.1em").text(fmt(total));
         centerG.append("text").attr("class", "label")
-          .style("font-size", "11px").style("fill", "#6c7a8d")
+          .style("font-size", "11px").style("fill", meta.tx2036style ? "#6c7a8d" : "#5f6368")
           .attr("dy", "1.2em").text("Total");
       }
 
@@ -579,7 +678,7 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
         row.append("rect").attr("width", 12).attr("height", 12).attr("fill", palette[i]).attr("rx", 2);
         var pct = total ? (100 * d.x / total) : 0;
         row.append("text").attr("x", 18).attr("y", 10)
-          .text(esc(d.name || "") + "  " + fmt(+d.x) + " (" + d3.format(".1f")(pct) + "%)");
+          .text((d.name || "") + "  " + fmt(+d.x) + " (" + d3.format(".1f")(pct) + "%)");
       });
 
       return [{ selection: slices, fromAttr: { opacity: 0 }, finalAttr: { opacity: 1 }, duration: 600, stagger: 60 }];
@@ -621,24 +720,97 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
       if (lwOverride > 0) leftMargin = lwOverride;
       else                 leftMargin = horiz ? (useWrappedLabels ? 300 : 160) : 64;
 
+      // over() groups, their colours and the legend come first, so the plot
+      // can start below however many legend rows the groups need.
+      var groups = [], color = null, legendRows = 1;
+      if (hasOver) {
+        data.forEach(function (d) { if (groups.indexOf(d.g) < 0) groups.push(d.g); });
+        // Past nine groups the scheme is interpolated; start it darker so
+        // the first groups are not near white.
+        var gPal = seqScheme(meta.scheme || "blues", Math.max(3, groups.length), groups.length > 9 ? 0.3 : 0.15);
+        if (gPal.length < groups.length) {
+          gPal = d3.range(groups.length).map(function (i) {
+            return d3.interpolateRgb(gPal[0], gPal[gPal.length - 1])(i / Math.max(1, groups.length - 1));
+          });
+        }
+        color = d3.scaleOrdinal().domain(groups).range(gPal);
+        // Legend rows wrap at the right edge; past six rows the rest are
+        // summarised as "+N more" (every group still has its tooltip).
+        var lg2 = svg.append("g").attr("class", "legend")
+          .attr("transform", "translate(" + leftMargin + "," + 6 + ")");
+        var legMaxW = Math.max(120, W - leftMargin - 24);
+        var legX2 = 0, legY2 = 0, MAXROWS = 6;
+        for (var gi = 0; gi < groups.length; gi++) {
+          var gN = groups[gi];
+          var row = lg2.append("g").attr("transform", "translate(" + legX2 + "," + legY2 + ")");
+          row.append("rect").attr("width", 12).attr("height", 12).attr("fill", color(gN)).attr("rx", 2);
+          var t = row.append("text").attr("x", 18).attr("y", 10).text(gN);
+          var bbox;
+          try { bbox = t.node().getBBox(); } catch (e) { bbox = { width: String(gN).length * 6 }; }
+          var itemW = 18 + bbox.width + 18;
+          if (legX2 > 0 && legX2 + itemW - 18 > legMaxW) {
+            // wrap: move this item to the start of a new row
+            if (legendRows === MAXROWS) {
+              row.remove();
+              lg2.append("text").attr("x", legX2).attr("y", legY2 + 10)
+                .text("+" + (groups.length - gi) + " more");
+              break;
+            }
+            legendRows++;
+            legX2 = 0; legY2 += 16;
+            row.attr("transform", "translate(0," + legY2 + ")");
+          }
+          legX2 += itemW;
+        }
+      }
+      var legendExtra = 16 * (legendRows - 1);
+
       var margin = horiz
-        ? { top: 24, right: 24, bottom: 36, left: leftMargin }
-        : { top: 24, right: 24, bottom: 60, left: leftMargin };
+        ? { top: 24 + legendExtra, right: meta.directlabels ? 48 : 24, bottom: 36, left: leftMargin }
+        : { top: 24 + legendExtra, right: 24, bottom: 60, left: leftMargin };
       var iw = W - margin.left - margin.right;
       var ih = H - margin.top  - margin.bottom;
       var g = svg.append("g").attr("transform", "translate(" + margin.left + "," + margin.top + ")");
 
       var entered;  // selection of bar rects, returned for animate
+      var zeroPos = null;  // where bars grow from, for the entry animation
+      // Past 30 categories a vertical bar chart labels every k-th one only.
+      function catAxis(scale) {
+        var ax = d3.axisBottom(scale);
+        if (cats.length > 30) {
+          var step = Math.ceil(cats.length / 30);
+          ax.tickValues(cats.filter(function (c, i) { return i % step === 0; }));
+        }
+        return ax;
+      }
 
       if (!hasOver) {
         // Simple single-series bar
         var palette = seqScheme(meta.scheme || "blues", 9);
         var color = palette[Math.floor(palette.length / 2)];
-        var scaleVal = d3.scaleLinear().nice()
-          .domain([0, d3.max(data, function (d) { return +d.x; }) || 1]);
+        // One series under the neutral categorical scheme: its first color.
+        if (meta.scheme === "tableau10") color = palette[0];
+        // Negative values grow left (or down) from a zero line.
+        var vMin = Math.min(0, d3.min(data, function (d) { return +d.x; }) || 0);
+        var vMax = Math.max(0, d3.max(data, function (d) { return +d.x; }) || 0);
+        if (vMin === 0 && vMax === 0) vMax = 1;
+        var scaleVal = d3.scaleLinear().domain([vMin, vMax]).nice();
+        var hasNeg = vMin < 0;
+        // With both signs and a diverging scheme, colour bars by sign.
+        var sch = (meta.scheme || "").toLowerCase();
+        var signCol = null;
+        var divInterp = { rdbu: d3.interpolateRdBu, brbg: d3.interpolateBrBG, puor: d3.interpolatePuOr,
+                          rdylbu: d3.interpolateRdYlBu, rdylgn: d3.interpolateRdYlGn };
+        if (hasNeg && divInterp[sch]) {
+          // negative from the scheme's first end (red in rdbu), positive
+          // from its other end (blue in rdbu)
+          signCol = { neg: divInterp[sch](0.15), pos: divInterp[sch](0.85) };
+        }
+        function barFill(d) { return signCol ? (+d.x < 0 ? signCol.neg : signCol.pos) : color; }
         if (horiz) {
           var yScale = d3.scaleBand().domain(cats).range([0, ih]).padding(0.18);
-          scaleVal.range([0, iw]);
+          // leave room left of the longest negative bar for its value label
+          scaleVal.range([hasNeg && meta.directlabels ? 44 : 0, iw]);
           if (useWrappedLabels) {
             // Hand-render wrapped labels instead of using d3.axisLeft, so
             // long survey-item names wrap to 2-3 lines and stay readable.
@@ -671,49 +843,74 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
           g.append("g").attr("class", "axis")
             .attr("transform", "translate(0," + ih + ")")
             .call(d3.axisBottom(scaleVal).ticks(6));
+          var x0h = scaleVal(0);
+          zeroPos = x0h;
           entered = g.selectAll("rect.bar").data(data).enter().append("rect")
             .attr("class", "bar")
-            .attr("x", 0)
+            .attr("x", function (d) { return Math.min(x0h, scaleVal(+d.x)); })
             .attr("y", function (d) { return yScale(d.name); })
-            .attr("width",  function (d) { return scaleVal(+d.x); })
+            .attr("width",  function (d) { return Math.abs(scaleVal(+d.x) - x0h); })
             .attr("height", yScale.bandwidth())
-            .attr("fill", color);
+            .attr("fill", barFill);
+          if (hasNeg) {
+            g.append("line").attr("class", "zero-line")
+              .attr("x1", x0h).attr("x2", x0h).attr("y1", 0).attr("y2", ih)
+              .attr("stroke", "#64748b").attr("stroke-width", 1);
+          }
+          if (meta.directlabels) {
+            g.selectAll("text.dlab").data(data).enter().append("text")
+              .attr("class", "label")
+              .attr("x", function (d) { return +d.x < 0 ? scaleVal(+d.x) - 5 : scaleVal(+d.x) + 5; })
+              .attr("text-anchor", function (d) { return +d.x < 0 ? "end" : "start"; })
+              .attr("y", function (d) { return yScale(d.name) + yScale.bandwidth() / 2; })
+              .attr("dominant-baseline", "middle")
+              .style("pointer-events", "none")
+              .text(function (d) { return fmt(+d.x); });
+          }
         } else {
           var xScale = d3.scaleBand().domain(cats).range([0, iw]).padding(0.18);
-          scaleVal.range([ih, 0]);
+          // leave room below the deepest negative bar for its value label
+          scaleVal.range([hasNeg && meta.directlabels ? ih - 18 : ih, 0]);
           g.append("g").attr("class", "axis")
             .attr("transform", "translate(0," + ih + ")")
-            .call(d3.axisBottom(xScale))
+            .call(catAxis(xScale))
             .selectAll("text").attr("transform", "rotate(-20)").attr("text-anchor", "end");
           g.append("g").attr("class", "axis")
             .call(d3.axisLeft(scaleVal).ticks(6));
+          var y0v = scaleVal(0);
+          zeroPos = y0v;
           entered = g.selectAll("rect.bar").data(data).enter().append("rect")
             .attr("class", "bar")
             .attr("x", function (d) { return xScale(d.name); })
-            .attr("y", function (d) { return scaleVal(+d.x); })
+            .attr("y", function (d) { return Math.min(y0v, scaleVal(+d.x)); })
             .attr("width",  xScale.bandwidth())
-            .attr("height", function (d) { return ih - scaleVal(+d.x); })
-            .attr("fill", color);
+            .attr("height", function (d) { return Math.abs(y0v - scaleVal(+d.x)); })
+            .attr("fill", barFill);
+          if (hasNeg) {
+            g.append("line").attr("class", "zero-line")
+              .attr("x1", 0).attr("x2", iw).attr("y1", y0v).attr("y2", y0v)
+              .attr("stroke", "#64748b").attr("stroke-width", 1);
+          }
+          if (meta.directlabels) {
+            g.selectAll("text.dlab").data(data).enter().append("text")
+              .attr("class", "label")
+              .attr("x", function (d) { return xScale(d.name) + xScale.bandwidth() / 2; })
+              .attr("y", function (d) { return +d.x < 0 ? scaleVal(+d.x) + 14 : scaleVal(+d.x) - 5; })
+              .attr("text-anchor", "middle")
+              .style("pointer-events", "none")
+              .text(function (d) { return fmt(+d.x); });
+          }
         }
         entered.on("mousemove", function (ev, d) {
           var lines = ["<strong>" + esc(d.name) + "</strong>",
-                       (meta.xlabel || meta.xvar || "Value") + ": " + fmt(+d.x)];
+                       esc(meta.xlabel || meta.xvar || "Value") + ": " + fmt(+d.x)];
           appendTipvars(d, lines);
           showTip(lines.join("<br/>"), ev);
         }).on("mouseleave", hideTip);
       }
       else {
-        // Grouped or stacked: data is long form { name, g, x }
-        // Build groups (over distinct values)
-        var groups = [];
-        data.forEach(function (d) { if (groups.indexOf(d.g) < 0) groups.push(d.g); });
-        var palette = seqScheme(meta.scheme || "blues", Math.max(3, groups.length));
-        if (palette.length < groups.length) {
-          palette = d3.range(groups.length).map(function (i) {
-            return d3.interpolateRgb(palette[0], palette[palette.length - 1])(i / Math.max(1, groups.length - 1));
-          });
-        }
-        var color = d3.scaleOrdinal().domain(groups).range(palette);
+        // Grouped or stacked: data is long form { name, g, x }; groups and
+        // their colours were set up with the legend above.
 
         // Reshape long -> wide for d3.stack
         var byCat = {};
@@ -746,6 +943,20 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
                 .attr("height", yScale2.bandwidth())
                 .attr("x", function (d) { return xScale2(d[0]); })
                 .attr("width", function (d) { return xScale2(d[1]) - xScale2(d[0]); });
+            if (meta.directlabels) {
+              series.forEach(function (s) {
+                s.forEach(function (v) {
+                  if (xScale2(v[1]) - xScale2(v[0]) < 30) return;
+                  g.append("text").attr("class", "label")
+                    .attr("x", (xScale2(v[0]) + xScale2(v[1])) / 2)
+                    .attr("y", yScale2(v.data.name) + yScale2.bandwidth() / 2)
+                    .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+                    .style("fill", labelFill(color(s.key)))
+                    .style("pointer-events", "none")
+                    .text(normalize ? d3.format(".0f")(v.data[s.key]) + "%" : fmt(v.data[s.key]));
+                });
+              });
+            }
             entered.on("mousemove", function (ev, d) {
               var lines = ["<strong>" + esc(d.data.name) + "</strong>",
                            esc(d.key) + ": " + (normalize ? fmtPct(d.data[d.key]) : fmt(d.data[d.key]))];
@@ -755,7 +966,7 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
             var xScale3 = d3.scaleBand().domain(cats).range([0, iw]).padding(0.18);
             var yScale3 = d3.scaleLinear().domain([0, maxV]).nice().range([ih, 0]);
             g.append("g").attr("class", "axis").attr("transform", "translate(0," + ih + ")")
-              .call(d3.axisBottom(xScale3))
+              .call(catAxis(xScale3))
               .selectAll("text").attr("transform", "rotate(-20)").attr("text-anchor", "end");
             g.append("g").attr("class", "axis").call(d3.axisLeft(yScale3).ticks(6)
               .tickFormat(normalize ? function (d) { return d + "%"; } : null));
@@ -767,6 +978,20 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
                 .attr("width", xScale3.bandwidth())
                 .attr("y", function (d) { return yScale3(d[1]); })
                 .attr("height", function (d) { return yScale3(d[0]) - yScale3(d[1]); });
+            if (meta.directlabels) {
+              series.forEach(function (s) {
+                s.forEach(function (v) {
+                  if (yScale3(v[0]) - yScale3(v[1]) < 16) return;
+                  g.append("text").attr("class", "label")
+                    .attr("x", xScale3(v.data.name) + xScale3.bandwidth() / 2)
+                    .attr("y", (yScale3(v[0]) + yScale3(v[1])) / 2)
+                    .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
+                    .style("fill", labelFill(color(s.key)))
+                    .style("pointer-events", "none")
+                    .text(normalize ? d3.format(".0f")(v.data[s.key]) + "%" : fmt(v.data[s.key]));
+                });
+              });
+            }
             entered.on("mousemove", function (ev, d) {
               var lines = ["<strong>" + esc(d.data.name) + "</strong>",
                            esc(d.key) + ": " + (normalize ? fmtPct(d.data[d.key]) : fmt(d.data[d.key]))];
@@ -776,36 +1001,71 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
         }
         else {
           // Grouped (side-by-side)
-          var maxV2 = d3.max(data, function (d) { return +d.x; }) || 1;
+          var maxV2 = Math.max(0, d3.max(data, function (d) { return +d.x; }) || 0);
+          var minV2 = Math.min(0, d3.min(data, function (d) { return +d.x; }) || 0);
+          if (maxV2 === 0 && minV2 === 0) maxV2 = 1;
           if (horiz) {
             var y0 = d3.scaleBand().domain(cats).range([0, ih]).padding(0.18);
             var y1 = d3.scaleBand().domain(groups).range([0, y0.bandwidth()]).padding(0.05);
-            var x1 = d3.scaleLinear().domain([0, maxV2]).nice().range([0, iw]);
+            var x1 = d3.scaleLinear().domain([minV2, maxV2]).nice().range([0, iw]);
+            var gx0 = x1(0);
+            zeroPos = gx0;
             g.append("g").attr("class", "axis").call(d3.axisLeft(y0));
             g.append("g").attr("class", "axis").attr("transform", "translate(0," + ih + ")")
               .call(d3.axisBottom(x1).ticks(6));
             entered = g.selectAll("rect.bar").data(data).enter().append("rect")
               .attr("class", "bar")
-              .attr("x", 0)
+              .attr("x", function (d) { return Math.min(gx0, x1(+d.x)); })
               .attr("y", function (d) { return y0(d.name) + y1(d.g); })
               .attr("height", y1.bandwidth())
-              .attr("width", function (d) { return x1(+d.x); })
+              .attr("width", function (d) { return Math.abs(x1(+d.x) - gx0); })
               .attr("fill", function (d) { return color(d.g); });
+            if (minV2 < 0) {
+              g.append("line").attr("class", "zero-line")
+                .attr("x1", gx0).attr("x2", gx0).attr("y1", 0).attr("y2", ih)
+                .attr("stroke", "#64748b").attr("stroke-width", 1);
+            }
+            if (meta.directlabels) {
+              g.selectAll("text.dlab").data(data).enter().append("text")
+                .attr("class", "label")
+                .attr("x", function (d) { return +d.x < 0 ? x1(+d.x) - 5 : x1(+d.x) + 5; })
+                .attr("text-anchor", function (d) { return +d.x < 0 ? "end" : "start"; })
+                .attr("y", function (d) { return y0(d.name) + y1(d.g) + y1.bandwidth() / 2; })
+                .attr("dominant-baseline", "middle")
+                .style("pointer-events", "none")
+                .text(function (d) { return fmt(+d.x); });
+            }
           } else {
             var x0 = d3.scaleBand().domain(cats).range([0, iw]).padding(0.18);
             var xg = d3.scaleBand().domain(groups).range([0, x0.bandwidth()]).padding(0.05);
-            var yg = d3.scaleLinear().domain([0, maxV2]).nice().range([ih, 0]);
+            var yg = d3.scaleLinear().domain([minV2, maxV2]).nice().range([ih, 0]);
+            var gy0 = yg(0);
+            zeroPos = gy0;
             g.append("g").attr("class", "axis").attr("transform", "translate(0," + ih + ")")
-              .call(d3.axisBottom(x0))
+              .call(catAxis(x0))
               .selectAll("text").attr("transform", "rotate(-20)").attr("text-anchor", "end");
             g.append("g").attr("class", "axis").call(d3.axisLeft(yg).ticks(6));
             entered = g.selectAll("rect.bar").data(data).enter().append("rect")
               .attr("class", "bar")
               .attr("x", function (d) { return x0(d.name) + xg(d.g); })
-              .attr("y", function (d) { return yg(+d.x); })
+              .attr("y", function (d) { return Math.min(gy0, yg(+d.x)); })
               .attr("width", xg.bandwidth())
-              .attr("height", function (d) { return ih - yg(+d.x); })
+              .attr("height", function (d) { return Math.abs(gy0 - yg(+d.x)); })
               .attr("fill", function (d) { return color(d.g); });
+            if (minV2 < 0) {
+              g.append("line").attr("class", "zero-line")
+                .attr("x1", 0).attr("x2", iw).attr("y1", gy0).attr("y2", gy0)
+                .attr("stroke", "#64748b").attr("stroke-width", 1);
+            }
+            if (meta.directlabels) {
+              g.selectAll("text.dlab").data(data).enter().append("text")
+                .attr("class", "label")
+                .attr("x", function (d) { return x0(d.name) + xg(d.g) + xg.bandwidth() / 2; })
+                .attr("y", function (d) { return +d.x < 0 ? yg(+d.x) + 12 : yg(+d.x) - 4; })
+                .attr("text-anchor", "middle")
+                .style("pointer-events", "none")
+                .text(function (d) { return fmt(+d.x); });
+            }
           }
           entered.on("mousemove", function (ev, d) {
             var lines = ["<strong>" + esc(d.name) + "</strong>",
@@ -814,18 +1074,12 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
             showTip(lines.join("<br/>"), ev);
           }).on("mouseleave", hideTip);
         }
-        // Legend
-        var lg2 = svg.append("g").attr("class", "legend")
-          .attr("transform", "translate(" + (margin.left) + "," + 6 + ")");
-        groups.forEach(function (gN, i) {
-          var row = lg2.append("g").attr("transform", "translate(" + (i * 110) + ",0)");
-          row.append("rect").attr("width", 12).attr("height", 12).attr("fill", color(gN)).attr("rx", 2);
-          row.append("text").attr("x", 18).attr("y", 10).text(esc(gN));
-        });
       }
 
-      // Entry animation: bars grow from zero
+      // Entry animation: bars grow from zero (the zero line when the
+      // values have both signs)
       var fromAttr = horiz ? { width: 0 } : { height: 0, y: ih };
+      if (zeroPos != null) fromAttr = horiz ? { width: 0, x: zeroPos } : { height: 0, y: zeroPos };
       return [{ selection: entered, fromAttr: fromAttr, finalAttr: {}, duration: 700, stagger: 40 }];
     }
 
@@ -834,7 +1088,9 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
     // -----------------------------------------------------------------
     function renderLine() {
       svg.selectAll("*").remove();
-      var margin = { top: 24, right: 24, bottom: 44, left: 60 };
+      // bottom/left carry the axis titles added below, so they are deeper
+      // than the tick labels alone would need.
+      var margin = { top: 24, right: 24, bottom: 64, left: 78 };
       var iw = W - margin.left - margin.right;
       var ih = H - margin.top  - margin.bottom;
       var g = svg.append("g").attr("transform", "translate(" + margin.left + "," + margin.top + ")");
@@ -866,14 +1122,60 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
       var xs = d3.scaleLinear()
         .domain(d3.extent(data, function (d) { return +d.y; }))
         .nice().range([0, iw]);
+      // Vertical scale.  Previously hardcoded to [0, max], which silently
+      // clipped every negative point below the plot floor: a signed series
+      // (battery charging, net interchange, a change-from-baseline measure)
+      // rendered as though its negative half did not exist.  Anchor at zero
+      // while the data stay one side of it, so an all-positive series keeps
+      // the zero baseline it has always had, and widen across zero only when
+      // the data actually cross.
+      var yExt = d3.extent(data, function (d) { return +d.x; });
+      var yLo  = Math.min(0, yExt[0] === undefined ? 0 : +yExt[0]);
+      var yHi  = Math.max(0, yExt[1] === undefined ? 1 : +yExt[1]);
+      if (yLo === yHi) yHi = yLo + 1;   // flat series: keep a drawable range
       var ys = d3.scaleLinear()
-        .domain([0, d3.max(data, function (d) { return +d.x; })])
+        .domain([yLo, yHi])
         .nice().range([ih, 0]);
 
       g.append("g").attr("class", "axis").attr("transform", "translate(0," + ih + ")")
-        .call(d3.axisBottom(xs).ticks(7));
+        .call(d3.axisBottom(xs).ticks(7).tickFormat(axisNumFmt(xs)));
       g.append("g").attr("class", "axis")
-        .call(d3.axisLeft(ys).ticks(6));
+        .call(d3.axisLeft(ys).ticks(6).tickFormat(axisNumFmt(ys)));
+
+      // Axis titles.  xlabel() titles the HORIZONTAL axis and ylabel() the
+      // VERTICAL axis (the convention callers use when they set them by hand).
+      // If a label is unset, fall back to the variable actually on that axis:
+      // the horizontal axis plots d.y (the second varlist word, yvar) and the
+      // vertical axis plots d.x (the first word, xvar) -- see the line
+      // generator below, .x(xs(d.y)) / .y(ys(d.x)).  The ado is responsible for
+      // defaulting xlabel/ylabel to the right variable's label for a line
+      // chart; see sparkta2_chart.ado.
+      var xTitle = meta.xlabel || meta.yvar || "";
+      var yTitle = meta.ylabel || meta.xvar || "";
+      if (xTitle) {
+        g.append("text").attr("class", "axis-title")
+          .attr("x", iw / 2).attr("y", ih + 46)
+          .attr("text-anchor", "middle")
+          .style("font-size", "12px").style("fill", "#334155")
+          .text(xTitle);
+      }
+      if (yTitle) {
+        g.append("text").attr("class", "axis-title")
+          .attr("transform", "rotate(-90)")
+          .attr("x", -ih / 2).attr("y", -60)
+          .attr("text-anchor", "middle")
+          .style("font-size", "12px").style("fill", "#334155")
+          .text(yTitle);
+      }
+
+      // With a signed series the sign is the finding, so mark the zero line.
+      if (yLo < 0 && yHi > 0) {
+        g.append("line").attr("class", "zeroline")
+          .attr("x1", 0).attr("x2", iw)
+          .attr("y1", ys(0)).attr("y2", ys(0))
+          .attr("stroke", "#8a8a8a").attr("stroke-width", 1)
+          .attr("shape-rendering", "crispEdges");
+      }
 
       var lineGen = d3.line()
         .x(function (d) { return xs(+d.y); })
@@ -898,8 +1200,11 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
           .on("mousemove", function (ev, d) {
             var lines = [];
             if (hasSeries) lines.push("<strong>" + esc(d.g) + "</strong>");
-            lines.push((meta.xvar || "x") + ": " + fmt(+d.y));
-            lines.push((meta.yvar || meta.xlabel || "y") + ": " + fmt(+d.x));
+            // d.y is the horizontal value and d.x the vertical one.  Each row
+            // takes the name of its own axis, as the axis titles above do:
+            // xlabel() or yvar for d.y, ylabel() or xvar for d.x.
+            lines.push(esc(meta.xlabel || meta.yvar || "x") + ": " + fmt(+d.y));
+            lines.push(esc(meta.ylabel || meta.xvar || "y") + ": " + fmt(+d.x));
             appendTipvars(d, lines);
             showTip(lines.join("<br/>"), ev);
           }).on("mouseleave", hideTip);
@@ -911,7 +1216,7 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
         seriesKeys.forEach(function (k, i) {
           var row = lg3.append("g").attr("transform", "translate(" + (i * 110) + ",0)");
           row.append("rect").attr("width", 12).attr("height", 12).attr("fill", color(k)).attr("rx", 2);
-          row.append("text").attr("x", 18).attr("y", 10).text(esc(k));
+          row.append("text").attr("x", 18).attr("y", 10).text(k);
         });
       }
 
@@ -1087,7 +1392,7 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
       levels.forEach(function (lv) {
         var row = lg4.append("g").attr("transform", "translate(" + legX + ",0)");
         row.append("rect").attr("width", 12).attr("height", 12).attr("fill", colorMap[lv]).attr("rx", 2);
-        var t = row.append("text").attr("x", 18).attr("y", 10).text(esc(lv));
+        var t = row.append("text").attr("x", 18).attr("y", 10).text(lv);
         var bbox;
         try { bbox = t.node().getBBox(); } catch (e) { bbox = { width: lv.length * 6 }; }
         legX += 18 + bbox.width + 18;
@@ -1096,7 +1401,7 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
       if (meta.directlabels) {
         svg.append("text").attr("class", "label")
           .attr("x", W - margin.right + 4).attr("y", margin.top - 12)
-          .attr("text-anchor", "start").style("font-size", "10px").style("fill", "#6c7a8d")
+          .attr("text-anchor", "start").style("font-size", "10px").style("fill", meta.tx2036style ? "#6c7a8d" : "#5f6368")
           .text("Net (+/−)");
       }
 
@@ -1151,6 +1456,28 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
       var lineHeight = 1.1;
       var x = +text.attr("x") || 0;
       text.text(null);
+
+      // A single word wider than the gutter would run off the left edge:
+      // break it into pieces that fit, at character boundaries.
+      var probeW = text.append("tspan").attr("x", x);
+      var split = [];
+      words.forEach(function (w) {
+        probeW.text(w);
+        if (w.length < 2 || probeW.node().getComputedTextLength() <= maxPx) { split.push(w); return; }
+        var rest = w;
+        while (rest.length) {
+          var lo = 1, hi = rest.length;
+          while (lo < hi) {
+            var mid = Math.ceil((lo + hi) / 2);
+            probeW.text(rest.slice(0, mid));
+            if (probeW.node().getComputedTextLength() <= maxPx) lo = mid; else hi = mid - 1;
+          }
+          split.push(rest.slice(0, lo));
+          rest = rest.slice(lo);
+        }
+      });
+      probeW.remove();
+      words = split;
 
       // Greedy line-fill using a hidden probe tspan so getComputedTextLength
       // can measure as we add words.
@@ -1212,7 +1539,7 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
       var topN = Math.max(3, +meta.top || 12);
 
       // Color palette: stable per category by hash-pick from a sequential.
-      var pal = seqScheme(meta.scheme || "tx2036", Math.max(10, allCats.length));
+      var pal = seqScheme(meta.scheme || "tableau10", Math.max(10, allCats.length));
       var color = d3.scaleOrdinal().domain(allCats).range(pal);
 
       // Time-display element
@@ -1303,6 +1630,13 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
 
       // Playhead controls: play/pause + replay button in the View panel.
       var playState = { idx: 0, playing: true, timer: null };
+      // v0.8.0: register a stop handle so the NEXT render() call can halt
+      // this race.  playState.timer is reassigned on every frame (chained
+      // setTimeout), so the handle clears whichever timeout is pending at
+      // stop time and flips playing=false so step() cannot reschedule.
+      _raceTimer = {
+        stop: function () { playState.playing = false; clearTimeout(playState.timer); }
+      };
       var fps = Math.max(1, +meta.fps || 12);
       var totalDuration = Math.max(1, +meta.duration || 25) * 1000;
       var perFrame = totalDuration / Math.max(1, frames.length - 1);
@@ -1352,7 +1686,7 @@ h1{font-size:1.5rem;margin:0 0 4px;color:var(--ink);}
 </head><body>
 <div class="wrap">
 <h1>Bar chart race -- Texas top counties, 2010-2024</h1>
-<p class="sub">2019-2024 = Census PEP; 2010-2018 = synthetic backward random-walk (illustrative only)</p>
+<p class="sub">Made-up values for demonstration, not Census estimates</p>
 <div class="panels">
   <div class="card controls" id="controls"></div>
   <div class="card chartcard"><svg id="chart"></svg><div id="chart-footer"></div></div>
@@ -1368,7 +1702,8 @@ if(typeof MutationObserver!=='undefined'){new MutationObserver(r).observe(docume
 })();
 </script>
 <script>
-window.__SPARKTA2_CHART__ = {
+window.__SPARKTA2_CHART_TABS__ = [
+{"label":"Tab 1","cfg":{
 "meta":{
 "type":"barrace","scheme":"tx2036",
 "xvar":"v","yvar":"",
@@ -1378,7 +1713,7 @@ window.__SPARKTA2_CHART__ = {
 "levelorder":"","centerlevel":"",
 "horizontal":0,"stacked":0,"normalize":0,
 "suppressaxis":0,"directlabels":0,
-"innerradius":.55,"top":8,"fps":12,"duration":20,
+"innerradius":0.55,"top":8,"fps":12,"duration":20,
 "sorted":"",
 "download":1,"datatable":1,"animate":0,
 "tx2036style":1,"downloadpos":"below",
@@ -1388,6 +1723,134 @@ window.__SPARKTA2_CHART__ = {
 "tooltipvars":
 [],
 "data":[
+        {"x":1856420,"name":"Bexar","t":2010}
+,
+        {"x":921670,"name":"Collin","t":2010}
+,
+        {"x":2418874,"name":"Dallas","t":2010}
+,
+        {"x":756130,"name":"El Paso","t":2010}
+,
+        {"x":4432342,"name":"Harris","t":2010}
+,
+        {"x":773703,"name":"Hidalgo","t":2010}
+,
+        {"x":1941978,"name":"Tarrant","t":2010}
+,
+        {"x":1196175,"name":"Travis","t":2010}
+,
+        {"x":1882241,"name":"Bexar","t":2011}
+,
+        {"x":926506,"name":"Collin","t":2011}
+,
+        {"x":2444970,"name":"Dallas","t":2011}
+,
+        {"x":767591,"name":"El Paso","t":2011}
+,
+        {"x":4454504,"name":"Harris","t":2011}
+,
+        {"x":783362,"name":"Hidalgo","t":2011}
+,
+        {"x":1949904,"name":"Tarrant","t":2011}
+,
+        {"x":1215744,"name":"Travis","t":2011}
+,
+        {"x":1884990,"name":"Bexar","t":2012}
+,
+        {"x":938064,"name":"Collin","t":2012}
+,
+        {"x":2435044,"name":"Dallas","t":2012}
+,
+        {"x":762058,"name":"El Paso","t":2012}
+,
+        {"x":4495011,"name":"Harris","t":2012}
+,
+        {"x":799406,"name":"Hidalgo","t":2012}
+,
+        {"x":2001655,"name":"Tarrant","t":2012}
+,
+        {"x":1247632,"name":"Travis","t":2012}
+,
+        {"x":1879569,"name":"Bexar","t":2013}
+,
+        {"x":945733,"name":"Collin","t":2013}
+,
+        {"x":2422546,"name":"Dallas","t":2013}
+,
+        {"x":786745,"name":"El Paso","t":2013}
+,
+        {"x":4584092,"name":"Harris","t":2013}
+,
+        {"x":815790,"name":"Hidalgo","t":2013}
+,
+        {"x":2019402,"name":"Tarrant","t":2013}
+,
+        {"x":1245888,"name":"Travis","t":2013}
+,
+        {"x":1871747,"name":"Bexar","t":2014}
+,
+        {"x":968646,"name":"Collin","t":2014}
+,
+        {"x":2489134,"name":"Dallas","t":2014}
+,
+        {"x":786864,"name":"El Paso","t":2014}
+,
+        {"x":4589054,"name":"Harris","t":2014}
+,
+        {"x":826350,"name":"Hidalgo","t":2014}
+,
+        {"x":2048770,"name":"Tarrant","t":2014}
+,
+        {"x":1246432,"name":"Travis","t":2014}
+,
+        {"x":1930806,"name":"Bexar","t":2015}
+,
+        {"x":990249,"name":"Collin","t":2015}
+,
+        {"x":2518240,"name":"Dallas","t":2015}
+,
+        {"x":789188,"name":"El Paso","t":2015}
+,
+        {"x":4630466,"name":"Harris","t":2015}
+,
+        {"x":836545,"name":"Hidalgo","t":2015}
+,
+        {"x":2056930,"name":"Tarrant","t":2015}
+,
+        {"x":1253762,"name":"Travis","t":2015}
+,
+        {"x":1980372,"name":"Bexar","t":2016}
+,
+        {"x":996255,"name":"Collin","t":2016}
+,
+        {"x":2545496,"name":"Dallas","t":2016}
+,
+        {"x":802287,"name":"El Paso","t":2016}
+,
+        {"x":4701623,"name":"Harris","t":2016}
+,
+        {"x":836006,"name":"Hidalgo","t":2016}
+,
+        {"x":2060597,"name":"Tarrant","t":2016}
+,
+        {"x":1240776,"name":"Travis","t":2016}
+,
+        {"x":2019359,"name":"Bexar","t":2017}
+,
+        {"x":1008728,"name":"Collin","t":2017}
+,
+        {"x":2609605,"name":"Dallas","t":2017}
+,
+        {"x":822111,"name":"El Paso","t":2017}
+,
+        {"x":4748083,"name":"Harris","t":2017}
+,
+        {"x":840550,"name":"Hidalgo","t":2017}
+,
+        {"x":2068367,"name":"Tarrant","t":2017}
+,
+        {"x":1239499,"name":"Travis","t":2017}
+,
         {"x":2024263,"name":"Bexar","t":2018}
 ,
         {"x":1034587,"name":"Collin","t":2018}
@@ -1499,7 +1962,25 @@ window.__SPARKTA2_CHART__ = {
         {"x":2211232,"name":"Tarrant","t":2024}
 ,
         {"x":1378260,"name":"Travis","t":2024}
-]
-};
-sparkta2RenderChart(window.__SPARKTA2_CHART__);
+]}}
+
+];
+(function(){
+var tabs=window.__SPARKTA2_CHART_TABS__||[];
+if(!tabs.length)return;
+var bar=document.getElementById('dashtabs');
+function show(i){
+if(bar){var bs=bar.getElementsByTagName('button');for(var j=0;j<bs.length;j++){bs[j].className=(j===i?'active':'');}}
+var dt=document.getElementById('datatable');if(dt){dt.className='';dt.innerHTML='';dt.style.display='';}
+var tt=document.getElementById('tooltip');if(tt){tt.style.opacity=0;}
+var cf=document.getElementById('chart-footer');if(cf){cf.className='';cf.innerHTML='';}
+var ctl=document.getElementById('controls');if(ctl){ctl.className='card controls';}
+var pn=document.querySelector('.panels');if(pn){pn.className='panels';}
+sparkta2RenderChart(tabs[i].cfg);
+}
+if(bar&&tabs.length>1){tabs.forEach(function(t,i){
+var b=document.createElement('button');b.type='button';b.textContent=t.label;
+b.addEventListener('click',function(){show(i);});bar.appendChild(b);});}
+show(0);
+})();
 </script></body></html>

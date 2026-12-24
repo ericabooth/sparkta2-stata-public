@@ -1,10 +1,10 @@
-*! test_sparkta2_in_webdoc2.do  v0.7.8
+*! test_sparkta2_in_webdoc2.do
 *!
 *!   Comprehensive single-page demo embedding many sparkta2 outputs via
 *!   webdoc2.  Uses webdoc2's NATIVE theme (Bootstrap 5.3 navbar + Inter
 *!   font + Texas 2036 navy/orange tokens injected automatically by wdinit)
-*!   instead of a hand-rolled CSS, so the styling matches the other
-*!   webdoc2 sites in _datashare/_documentation/.
+*!   instead of a hand-rolled CSS, so the styling matches other webdoc2
+*!   sites.
 *!
 *!   INVOKE VIA  webdoc do  (NOT plain do):
 *!     webdoc do test_sparkta2_in_webdoc2.do, replace
@@ -23,7 +23,7 @@
 *!     7.  Native line2 (multi-series, 2018-2024)
 *!     8.  Diverging stacked bar (Pew-style Likert)
 *!     9.  Bar chart race -- Texas top counties 2010-2024
-*!         (2010-2018 are synthetic random-walk; 2019-2024 are real PEP)
+*!         (all values are made up for demonstration)
 *!    10.  Same bar2 with wraplabel(off) + gutterwidth(140)
 *!    11.  sparkta scatter (Chart.js) -- pass-through (KEEPS native scrollbar
 *!         via data-skip-resize -- intentional contrast with the auto-resized
@@ -213,13 +213,13 @@ sparkta2 share, name(q) level(response) type(divbar)                            
 restore
 
 * ----- (S9) Bar chart race -- Texas top counties 2010-2024 -----
-*   Real Census PEP estimates for 2019-2024 (8 counties).  2010-2018 are a
-*   synthetic backward random-walk anchored at each county's 2019 value so
-*   the race has 15 frames to animate over.  ~1% YoY rms drift, seed
-*   1029384 for reproducibility.  Treat early years as illustrative only.
+*   Made-up values for demonstration, not Census estimates.  The 2019 to
+*   2024 values (8 counties) were typed in.  The 2010 to 2018 values are a
+*   random walk backward from each county's 2019 value (about 1% a year,
+*   set seed 1029384), so the race has 15 frames to animate over.
 *
-*   Implementation: single preserve scope; build synthetic via plain Stata
-*   commands into a tempfile, then append onto the real PEP rows.
+*   Implementation: single preserve scope; build the random walk with plain
+*   Stata commands into a tempfile, then append it to the typed rows.
 preserve
 clear
 input long yr str22 name double v
@@ -272,8 +272,8 @@ input long yr str22 name double v
 2024 "Hidalgo"   898507
 2024 "El Paso"   870168
 end
-tempfile pep_real pep_synth
-save "`pep_real'", replace
+tempfile typed walk
+save "`typed'", replace
 
 * Anchor table: each county's 2019 value
 keep if yr == 2019
@@ -292,30 +292,22 @@ bysort name: gen byte _k = _n      /* 1..9 within each county */
 gen long yr = 2019 - _k             /* 2018, 2017, ... 2010 */
 set seed 1029384
 gen double _step = exp(-(rnormal() * 0.012 + 0.010))
-sort name yr  /* yr now ascending: 2010 (k=9) first... */
-* Iterate backward in time per county to apply cumulative drift.
-bysort name (yr): gen double v = .
-bysort name (yr): replace v = anchor_2019 if _n == _N + 1   /* never triggers */
-* Apply random-walk: 2018 = anchor * step18; 2017 = 2018 * step17; ...
-* Easier: iterate from 2018 (closest to anchor) backward.
-gsort name -yr
-bysort name (yr): gen double _runv = .
-bysort name: replace _runv = anchor_2019 * _step if yr == 2018
-bysort name: replace _runv = _runv[_n-1] * _step if missing(_runv)
-replace v = round(_runv)
+* Walk backward: 2018 = 2019 value * step 1; 2017 = 2018 value * step 2; ...
+bysort name (_k): gen double v = round(anchor_2019 * exp(sum(ln(_step))))
+assert !missing(v)
 keep yr name v
-save "`pep_synth'", replace
+save "`walk'", replace
 
-* Stitch synthetic + real together.
-use "`pep_real'", clear
-append using "`pep_synth'"
+* Join the typed and the random-walk values.
+use "`typed'", clear
+append using "`walk'"
 sort yr name
 
 sparkta2 v, name(name) time(yr) type(barrace) top(8) duration(20)              ///
     scheme(tx2036) download datatable                                          ///
     tx2036style downloadpos(below)                                             ///
     title("Bar chart race -- Texas top counties, 2010-2024")                   ///
-    subtitle("2019-2024 = Census PEP; 2010-2018 = synthetic backward random-walk (illustrative only)") ///
+    subtitle("Made-up values for demonstration, not Census estimates")         ///
     offline noopen export("`outdir'/s9_barrace.html")
 restore
 
@@ -375,7 +367,7 @@ wdinit index, replace
 * ----- Bootstrap navbar (matches the data_centers webdoc2 site convention) ----
 wput <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-3">
 wput <div class="container-fluid">
-wput <a class="navbar-brand" href="#" title="sparkta2 v0.7.8 demo">SPARKTA2 v0.7.8 demo</a>
+wput <a class="navbar-brand" href="#" title="sparkta2 demo">SPARKTA2 demo</a>
 wput <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
 wput <div class="collapse navbar-collapse" id="mainNavbar">
 wput <ul class="navbar-nav me-auto mb-2 mb-lg-0">
@@ -394,7 +386,8 @@ wput </div></div></nav>
 
 wput <a id="top"></a>
 wputh1 sparkta2 demo -- maps, native D3 charts, sparkta pass-through
-wput <p class="lead">One long page that embeds twelve sparkta2 outputs via &lt;iframe&gt;: five maps, five sparkta2-native chart types (donut, bar2, line2, divbar, barrace), one label-wrap demo, and two sparkta (Chart.js) pass-through charts.  Every sparkta2-native iframe auto-resizes to its content so it does not get clipped behind a scrollbar.  Section 11 deliberately opts out of auto-resize to demonstrate the &lt;code&gt;data-skip-resize&lt;/code&gt; escape hatch (the only example on this page with a visible iframe scrollbar).</p>
+wput <p class="lead">One long page that embeds twelve sparkta2 outputs via &lt;iframe&gt;: five maps, five sparkta2-native chart types (donut, bar2, line2, divbar, barrace), one label-wrap demo, and two sparkta (Chart.js) pass-through charts.  Every sparkta2-native iframe auto-resizes to its content so it does not get clipped behind a scrollbar.  Section 11 deliberately opts out of auto-resize to demonstrate the <code>data-skip-resize</code> attribute, so it shows a scrollbar.</p>
+wput <p>The county, region, survey, and enrollment numbers on this page are made up for demonstration.</p>
 
 * ---------- (S1) ----------
 wput <a id="s1"></a>
@@ -406,7 +399,7 @@ wdiframe s1_bivariate_full.html, height(900px)
 * ---------- (S2) ----------
 wput <a id="s2"></a>
 wputh2 2. Univariate choropleth -- Texas-tuned projection
-wput <p>Single-variable map of poverty rate.  v0.6.1 switched the default projection for <code>geo(texas)</code> from <code>d3.geoAlbersUsa()</code> to a Texas-tuned <code>d3.geoAlbers()</code>, dropping the panhandle's lean from ~3 degrees to ~1 degree.</p>
+wput <p>Single-variable map of poverty rate.  By default, <code>geo(texas)</code> uses an Albers projection tuned to Texas, so the top edge of the panhandle is level.</p>
 wput <p class="text-muted small">Source: <code>s2_choropleth_texas.html</code></p>
 wdiframe s2_choropleth_texas.html, height(900px)
 
@@ -433,8 +426,8 @@ wdiframe s5_donut.html, height(820px)
 
 * ---------- (S6) ----------
 wput <a id="s6"></a>
-wputh2 6. Native horizontal bar2 -- with v0.6.0 features
-wput <p>Mean poverty rate by region, sparkta2-native bar2.  Inherits the v0.6.0 Export menu, the <code>datatable</code> option, and <code>animate</code>.  Hover a bar for the per-region uninsured rate as a tooltip extra.</p>
+wputh2 6. Native horizontal bar2 -- Export menu, data table, animation
+wput <p>Mean poverty rate by region, sparkta2-native bar2.  It has the Export menu, the <code>datatable</code> option, and <code>animate</code>.  Hover a bar for the per-region uninsured rate as a tooltip extra.</p>
 wput <p class="text-muted small">Source: <code>s6_bar2_horizontal.html</code></p>
 wdiframe s6_bar2_horizontal.html, height(820px)
 
@@ -455,14 +448,14 @@ wdiframe s8_divbar.html, height(820px)
 * ---------- (S9) ----------
 wput <a id="s9"></a>
 wputh2 9. Bar chart race -- Texas top counties, 2010-2024
-wput <p>Animated race across 15 frames.  <strong>2019-2024 values are real Census PEP estimates</strong>; <strong>2010-2018 are synthetic random-walk backwards</strong> from each county's 2019 value (~1% YoY drift, set seed 1029384) so the race has enough movement to be interesting.  Don't read the early years as facts.</p>
+wput <p>Animated race across 15 frames.  All values are made up for demonstration and are not Census estimates.</p>
 wput <p class="text-muted small">Source: <code>s9_barrace.html</code></p>
 wdiframe s9_barrace.html, height(820px)
 
 * ---------- (S10) ----------
 wput <a id="s10"></a>
 wputh2 10. Same bar2 -- wraplabel(off) + gutterwidth(140)
-wput <p>Identical input to section 6, but with v0.7.3 label-wrap controls: force single-line labels and shrink the left gutter to 140 px.  Labels that would overflow get truncated with an ellipsis.  Useful for narrow grid embeds.</p>
+wput <p>Identical input to section 6, with the label options: <code>wraplabel(off)</code> keeps each label on one line, and <code>gutterwidth(140)</code> sets the left margin to 140 px.  A label that does not fit ends with an ellipsis.  Useful for narrow grid embeds.</p>
 wput <p class="text-muted small">Source: <code>s10_bar2_truncate.html</code></p>
 wdiframe s10_bar2_truncate.html, height(820px)
 
@@ -471,13 +464,13 @@ wput <a id="s11"></a>
 wputh2 11. sparkta pass-through -- scatter + lfit + CI
 wput <p>Non-map types fall through to Fahad Mirza's sparkta package (Chart.js).  Same dataset rendered as a scatter plot with a linear-fit line and CI band.</p>
 wput <p class="text-muted small">Source: <code>s11_sparkta_scatter.html</code></p>
-webdoc put <div class="alert alert-warning small mb-2"><strong>Note: this iframe deliberately shows a scrollbar.</strong>  The sparkta (Chart.js) pass-through does not emit the <code>sparkta2-resize</code> postMessage that the parent listener uses to resize each iframe to match its content height.  Rather than silently clipping the scatter, this section opts out of auto-resize with <code>data-skip-resize="1"</code> and lets the iframe render a native scrollbar.  Every other section embeds a sparkta2-native output that speaks the resize protocol, so they fit their content with no scrollbar.</div>
+webdoc put <div class="alert alert-warning small mb-2"><strong>Note: this iframe deliberately shows a scrollbar.</strong>  The sparkta (Chart.js) pass-through does not emit the <code>sparkta2-resize</code> postMessage that the parent listener uses to resize each iframe to match its content height.  Rather than silently clipping the scatter, this section opts out of auto-resize with <code>data-skip-resize="1"</code> and lets the iframe render a native scrollbar.  Every other section except 12 embeds a sparkta2-native output that speaks the resize protocol, so they fit their content with no scrollbar.</div>
 webdoc put <iframe src="s11_sparkta_scatter.html" width="100%" height="500" data-skip-resize="1" style="border:none;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,0.06);margin:1rem 0;display:block;"></iframe>
 
 * ---------- (S12) ----------
 wput <a id="s12"></a>
 wputh2 12. sparkta pass-through -- bar over region, stat(mean)
-wput <p>Same call shape used in existing _datashare do-files: <code>type(bar) over(varname) stat(mean)</code> with multiple y-variables.  v0.7.1 keeps this path unchanged; opt in to sparkta2's D3-native bar by changing <code>type(bar)</code> to <code>type(bar2)</code>.</p>
+wput <p>A bar chart with <code>type(bar) over(varname) stat(mean)</code> and several y variables.  sparkta draws this chart.  For a bar chart from sparkta2's own D3 engine, use <code>type(bar2)</code> with one variable and <code>name()</code>, as in section 6.</p>
 wput <p class="text-muted small">Source: <code>s12_sparkta_bar.html</code></p>
 * Sparkta pass-throughs don't emit the sparkta2-resize postMessage, so this
 * iframe stays at its declared height.  s12's content (chart + a big stats
@@ -485,7 +478,7 @@ wput <p class="text-muted small">Source: <code>s12_sparkta_bar.html</code></p>
 * deliberate-scrollbar demo on this page is s11.
 wdiframe s12_sparkta_bar.html, height(1920px)
 
-wput <hr><p class="text-muted small">Built with sparkta2 v0.7.8 + webdoc2.  Each iframe is independent; the postMessage listener loaded below resizes every sparkta2-native iframe to match its content height (and sets scrolling="no"), except for iframes marked with <code>data-skip-resize="1"</code>, which keep their declared height and native scrollbar (see section 11).</p>
+wput <hr><p class="text-muted small">Built with sparkta2 and webdoc2.  Each iframe is independent; the postMessage listener loaded below resizes every sparkta2-native iframe to match its content height (and sets scrolling="no"), except for iframes marked with <code>data-skip-resize="1"</code>, which keep their declared height and native scrollbar (see section 11).</p>
 wput <script src="sparkta2_resize.js"></script>
 
 wdclose

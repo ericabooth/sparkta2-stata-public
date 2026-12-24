@@ -1,46 +1,34 @@
 *! sparkta2_dashboard v0.8.11  2026-11-09
-*! v0.8.11 2026-11-09: files() takes quoted paths, so paths with spaces
-*!   work; each iframe src is written relative to the dashboard's folder
-*!   (pages in other folders, Windows backslash paths and ~ now load);
-*!   titles and the subtitle are HTML-escaped.
-*!   Default look changed: neutral page colors; the house colors and
-*!   Montserrat are written only with tx2036style.
-*! v0.8.6 2026-11-08: option names now read the same on every Stata version.
-*!   Older Stata kept the capitals after a digit (TX2036STyle, D3PATH,
-*!   ISTX2036Style), so tx2036style was "not allowed" and internal calls
-*!   failed with "option ... required"; the tails are now lowercase.
-*! Compose a scrollable single-page dashboard that embeds a list of
-*! sparkta2 map / chart HTML files via <iframe>. Each section is
-*! self-contained; filters/zoom/etc. work independently per iframe.
-*!
-*! v0.8.0: tabs option -- replace the anchor-link TOC with a dashtab-style
-*!         tab bar (same underline look as sparkta2_writehtml's .dashtabs);
-*!         one section visible at a time, others get a hide class. This is
-*!         the composition path for dashtab-like switching across sparkta
-*!         pass-through charts (which cannot use the native dashtab()
-*!         option). Default (no tabs) layout unchanged: long scroll + TOC.
-*!
-*! v0.4.0: tx2036style option (Texas 2036 brand + Montserrat for the
-*!         wrapper page); default iframe height bumped 920 -> 1060
-*!         (~15% taller) to reduce the amount of scrolling per section.
-*!
-*! Usage:
-*!   sparkta2_dashboard,                                                   ///
-*!       files("map1.html map2.html map3.html")                            ///
-*!       titles("Bivariate full UI|Univariate poverty|Small multiples")    ///
-*!       export("dashboard.html")                                           ///
-*!       title("Texas counties: sparkta2 demo gallery")
-*!
-*! Notes:
-*!   - `files()` is a space-separated list of paths; quote a path that
-*!     contains spaces.  A relative path is read from the working folder
-*!     (or, failing that, from the dashboard's folder).  Each iframe src is
-*!     written relative to the dashboard's folder, so keep the pages and
-*!     the dashboard together when you move them.
-*!   - `titles()` is a pipe-separated list -- one title per file. Optional;
-*!     defaults to the basename of each file.
-*!   - `heights()` is space-sep pixel heights (one per file); single number
-*!     applies to all. Default 1060.
+*! sparkta2_dashboard: puts several sparkta2 maps and charts on one page
+*
+* Embeds a list of sparkta2 map / chart HTML files via <iframe>.  Each
+* section is self-contained; filters/zoom/etc. work independently per iframe.
+*
+* Layout: one long page with a list of links at the top (default), or with
+*   the tabs option a tab bar and one section visible at a time (the same
+*   underline look as sparkta2_writehtml's .dashtabs).  tabs is the way to
+*   switch among sparkta pass-through charts, which cannot use the native
+*   dashtab() option.
+*
+* Usage:
+*   sparkta2_dashboard,                                                   ///
+*       files("map1.html map2.html map3.html")                            ///
+*       titles("Bivariate full UI|Univariate poverty|Small multiples")    ///
+*       export("dashboard.html")                                           ///
+*       title("Texas counties: sparkta2 demo gallery")
+*
+* Notes:
+*   - `files()` is a space-separated list of paths; quote a path that
+*     contains spaces.  A relative path is read from the working folder
+*     (or, failing that, from the dashboard's folder).  Each iframe src is
+*     written relative to the dashboard's folder, so keep the pages and
+*     the dashboard together when you move them.
+*   - `titles()` is a pipe-separated list -- one title per file. Optional;
+*     defaults to the basename of each file.
+*   - `heights()` is space-sep pixel heights (one per file); single number
+*     applies to all. Default 1060.
+*   - Page colors are neutral; the house colors and Montserrat are written
+*     only with tx2036style.
 program define sparkta2_dashboard, rclass
     version 17.0
 

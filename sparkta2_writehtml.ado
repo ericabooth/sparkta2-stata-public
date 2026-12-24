@@ -1,30 +1,19 @@
 *! sparkta2_writehtml v0.8.11  2026-11-09
-*! v0.8.11 2026-11-09: no "(file ... not found)" note when the export file is new.
-*!   Default look changed: neutral page colors; the house colors and
-*!   Montserrat are written only with tx2036style.
-*! v0.8.10 2026-11-09: title, subtitle and note are HTML-escaped the same way
-*!   (subtitle and note escaped only the ampersand); meta strings JSON-escaped.
-*! v0.8.7 2026-11-09: zeroneutral / zerolabel() options (zero handling now opt-in).
-*! v0.8.6 2026-11-08: option names now read the same on every Stata version.
-*!   Older Stata kept the capitals after a digit (TX2036STyle, D3PATH,
-*!   ISTX2036Style), so tx2036style was "not allowed" and internal calls
-*!   failed with "option ... required"; the tails are now lowercase.
-*! Assemble the final self-contained HTML for a sparkta2 map.
-*!
-*! v0.8.0: unified tab payload.  The page always carries
-*!   window.__SPARKTA2_TOPOS__ (distinct geographies, keyed) and
-*!   window.__SPARKTA2_TABS__  (one {label, topokey, cfg} per tab), plus a
-*!   bootstrap that renders the active tab via sparkta2Render(cfg).  A plain
-*!   single map is simply ntabs==1 with no tab bar — same code path as
-*!   dashtab(), so both are exercised by every run.  Also new: dashtab bar
-*!   CSS (tabs | buttons styles), Layers checkbox CSS, map label / overlay
-*!   label text styles.
-*!
-*! v0.2.2: forward projection / rotate / parallels / center option strings
-*!   into the meta JSON so the engine's projection builder can apply them.
-*!
-*! v0.2.1: optional datatable + animate features.  Adds export-menu CSS,
-*!   collapsible data-table container, and print-only stylesheet.
+*! sparkta2_writehtml: writes the HTML page of a sparkta2 map
+*
+* The page always carries window.__SPARKTA2_TOPOS__ (distinct geographies,
+* keyed) and window.__SPARKTA2_TABS__ (one {label, topokey, cfg} per tab),
+* plus a bootstrap that renders the active tab via sparkta2Render(cfg).  A
+* plain map has one tab and no tab bar, so single maps and dashtab() use the
+* same code.
+*
+* The program also writes the CSS of the dashtab bar (tabs | buttons), the
+* Layers checkboxes, the map and overlay labels, the Export menu, the data
+* table, and the print stylesheet, and it puts the projection, rotate,
+* parallels, and center options into the meta JSON for the engine.  Page
+* colors are neutral; the house colors and Montserrat are written only with
+* tx2036style.  Title, subtitle, and note are HTML-escaped; meta strings are
+* JSON-escaped.
 program define sparkta2_writehtml
     version 17.0
     syntax , ENGPATH(string) D3path(string) TCPATH(string)                   ///

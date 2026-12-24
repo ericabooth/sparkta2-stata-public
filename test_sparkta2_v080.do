@@ -2,7 +2,8 @@
 *! Battery for the v0.8.0 features: dashtab() higher-order tabs (incl.
 *! per-tab geographies), overlays() checkbox layers (object mesh + dissolve
 *! by data variable), maplabels, rasterimage(), sparkta2_dashboard tabs,
-*! chart-side dashtab(), and the error paths.
+*! chart-side dashtab(), the options handed on to sparkta, and the error
+*! paths.
 *!
 *! Run:   stata-mp -b do test_sparkta2_v080.do
 *! then:  grep -E "r\([0-9]+\);" test_sparkta2_v080.log   (expect no hits)
@@ -203,6 +204,56 @@ assert _rc == 601
 * dashtab on a sparkta pass-through type must be rejected by the dispatcher
 capture sparkta2 poverty_rate, type(bar) dashtab(region4) export("`out'/x.html")
 assert _rc == 198
+
+*-----------------------------------------------------------------------------
+* 8b. Charts that sparkta draws: the varlist, if, in, and every option must
+*     reach sparkta, also when export() is given.  A stand-in sparkta saves
+*     the call it receives, so the real sparkta is not needed here.  Both
+*     call forms are tested (type first, and the older type() option).
+*     sparkta takes no weights, so a weight must stop with r(101).
+*-----------------------------------------------------------------------------
+capture mkdir "`out'/standin"
+file open fh using "`out'/standin/sparkta.ado", write text replace
+file write fh "*! sparkta version 3.6.1 (stand-in for test_sparkta2_v080.do)" _n
+file write fh "program define sparkta" _n
+file write fh `"    mata: st_global("sk2_call", st_local("0"))"' _n
+file write fh "end" _n
+file close fh
+adopath ++ "`out'/standin"
+capture program drop sparkta
+local savedsyntax "$sparkta2_sparkta_syntax"
+
+foreach form in new old {
+    global sparkta2_sparkta_syntax "`form'"
+
+    global sk2_call ""
+    sparkta2 poverty_rate uninsured_rate if fips < 48300 in 1/200, ///
+        type(bar) over(region4) stat(mean) name(county) export("`out'/x.html")
+    foreach w in "poverty_rate uninsured_rate" "if fips < 48300" "in 1/200" ///
+        "bar" "over(region4)" "stat(mean)" "name(county)" "export(" "/x.html" {
+        mata: st_numscalar("sk2_hit", strpos(st_global("sk2_call"), st_local("w")))
+        if scalar(sk2_hit) == 0 display as error "bar, `form' form: sparkta did not receive `w'"
+        assert scalar(sk2_hit) > 0
+    }
+
+    global sk2_call ""
+    sparkta2 poverty_rate, type(donut) over(region4) cutout(60) rotation(90) ///
+        pielabels export("`out'/x.html")
+    foreach w in "donut" "over(region4)" "cutout(60)" "rotation(90)" "pielabels" "export(" {
+        mata: st_numscalar("sk2_hit", strpos(st_global("sk2_call"), st_local("w")))
+        if scalar(sk2_hit) == 0 display as error "donut, `form' form: sparkta did not receive `w'"
+        assert scalar(sk2_hit) > 0
+    }
+
+    capture sparkta2 poverty_rate [aweight=fips], type(bar) over(region4) ///
+        export("`out'/x.html")
+    assert _rc == 101
+}
+global sparkta2_sparkta_syntax "`savedsyntax'"
+macro drop sk2_call
+adopath - "`out'/standin"
+capture program drop sparkta
+display "SPARKTA OPTION CHECKS OK"
 
 *-----------------------------------------------------------------------------
 * 9. v0.8.1: classes()/breaks() classification, scalebar/northarrow,

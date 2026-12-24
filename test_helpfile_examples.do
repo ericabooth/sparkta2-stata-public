@@ -1,9 +1,12 @@
 *! test_helpfile_examples.do
-*! Runs every code block that appears in `help sparkta2', in order.
+*! Runs most of the examples in `help sparkta2': 1 to 10, 9a, 9b, and 9d
+*! to 9j.  Examples 8 and 9 need a school-district data file that is not
+*! included, and example 10 needs sparkta; without them, those examples
+*! are skipped.  Examples 9c and 9k to 9o are not in this file.
 *! Acts as a smoke test for the help file: if one of these fails,
 *! the help file is out of sync with the package.
 *!
-*! Produces 10 HTML files in `c(pwd)/sparkta2_helpfile_out/`.
+*! Produces up to 29 HTML files in `c(pwd)/sparkta2_helpfile_out/`.
 
 version 17.0
 clear all
@@ -53,8 +56,8 @@ generate float pop_thou       = round(20 + 60*runiform() + 0.3*poverty_rate^2, 1
 generate float median_income  = round(35000 + 800*runiform()*(100-poverty_rate) + 200*uninsured_rate, 100)
 generate float life_expect    = round(73 + 6*(1 - poverty_rate/40) + runiform()*1.5, 0.1)
 label variable pop_thou       "Population (thousands, synthetic)"
-label variable median_income  "Median household income ($)"
-label variable life_expect    "Life expectancy (years)"
+label variable median_income  "Median household income ($, synthetic)"
+label variable life_expect    "Life expectancy (years, synthetic)"
 
 tempfile county_data
 save "`county_data'", replace
@@ -131,7 +134,7 @@ foreach sid of local state_ids {
     local ++i
 }
 replace state_name = "State " + state_fips
-label variable pop_mil  "Population (millions)"
+label variable pop_mil  "Population (millions, synthetic)"
 label variable gdp_thou "GDP per capita (synthetic, $K)"
 
 * (6) US choropleth
@@ -157,12 +160,8 @@ sparkta2 pop_mil gdp_thou,                                     ///
 * Examples 8-9: NCES districts (replace v0.4 ZIP demo)
 *-----------------------------------------------------------------------------
 * The district data are not shipped.  Set global sparkta2_nces_dta to the
-* full path of your NCES_EDGE_Texas_District_Map.dta to run examples 8-9
-* (a global driveuse pointing at a shared-drive root also works).
+* full path of your NCES_EDGE_Texas_District_Map.dta to run examples 8-9.
 local nces_dta `"$sparkta2_nces_dta"'
-if `"`nces_dta'"' == "" & `"$driveuse"' != "" {
-    local nces_dta "${driveuse}/_datashare/NCES_EDGE/02_cleaned/NCES_EDGE_Texas_District_Map.dta"
-}
 capture confirm file `"`nces_dta'"'
 if _rc {
     display as text "(Skipping examples 8 and 9: set global sparkta2_nces_dta to NCES_EDGE_Texas_District_Map.dta.)"
@@ -252,7 +251,7 @@ sparkta2 poverty_rate, id(fips) name(county) type(choropleth)               ///
 *   9h  Bar chart race
 *-----------------------------------------------------------------------------
 
-* 9e: donut (THECB-like enrollment by sector)
+* 9e: donut (made-up enrollment by sector)
 preserve
 clear
 input str30 sector long enroll
