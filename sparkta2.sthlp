@@ -80,7 +80,7 @@ Map design borrows from Mike Bostock's Observable notebooks
 and from the D3 Graph Gallery
 ({browse "https://d3-graph-gallery.com/graph/hexbinmap_geo_label.html":hexbin map},
 {browse "https://d3-graph-gallery.com/graph/backgroundmap_country.html":background map}).
-{cmd:d3-hexbin} v0.2.2 is bundled for the hexbin renderer (MIT,
+{cmd:d3-hexbin} v0.2.2 is bundled for the hexbin renderer (BSD 3-Clause,
 © Mike Bostock).
 
 

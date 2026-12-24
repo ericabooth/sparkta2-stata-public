@@ -1,5 +1,5 @@
 v 3
-d sparkta2: interactive D3 maps and charts from Stata, as one self-contained HTML file
+d sparkta2: interactive D3 maps and charts from Stata, each as one HTML file
 d
 d sparkta2 writes a standalone .html file - no server needed, and with the
 d offline option no internet needed to view it - holding an interactive D3
