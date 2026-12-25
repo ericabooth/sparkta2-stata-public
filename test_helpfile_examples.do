@@ -135,7 +135,7 @@ foreach sid of local state_ids {
 }
 replace state_name = "State " + state_fips
 label variable pop_mil  "Population (millions, synthetic)"
-label variable gdp_thou "GDP per capita (synthetic, $K)"
+label variable gdp_thou "GDP per capita (synthetic, \$K)"
 
 * (6) US choropleth
 sparkta2 pop_mil,                                              ///

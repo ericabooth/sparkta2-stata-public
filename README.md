@@ -118,7 +118,7 @@ Every default is neutral. Pages use neutral ink, link, and background colors and
 | Text input "Filter by name…" | `search` | Typing dims counties whose `name()` doesn't contain the substring (case-insensitive). |
 | Map shows the data of a chosen set only | `counties(fips_list)` **or** `[if] [in]` | The data of excluded counties are not embedded; their shapes are drawn in light grey. Add `zoomto()` to fill the view with the chosen set. |
 | Map auto-zooms to a region on load | `zoomto(fips_list)` | Auto-fits the projection to the bounding box of the listed features. |
-| Drag to pan, wheel to zoom, click-a-county zooms in, dblclick resets | *default (no `nozoom`)* | All four are wired up; a "Reset zoom" button also appears in the controls panel. |
+| Drag to pan, wheel to zoom, click-a-county zooms in (choropleth and bivariate maps), dblclick resets | *default (no `nozoom`)* | All four are wired up; a "Reset zoom" button also appears in the controls panel. |
 | All zoom/pan disabled | `nozoom` | Useful for static slide exports. |
 | "Swap axes (X ⇄ Y)" button | `swapbutton` | Flips X and Y in the bivariate / diff / ratio palettes. |
 | Export menu (PNG, SVG, print to PDF) | `download` | The PNG is drawn at 2x and includes every panel in multiples mode. |
@@ -144,7 +144,7 @@ Three columns are always required: an `id`, at least one numeric measure to colo
 ### Points (graduated symbols at lat/lon)
 
 - `lat()` and `lon()` are required, in decimal degrees (WGS84). Drop missing-coord rows first: `drop if missing(lat) | missing(lon)`.
-- `id()` can be ZIP, parcel id, or anything unique; it labels tooltips and the search box uses it.
+- `id()` can be ZIP, parcel id, or anything unique. Tooltips and the search box use `name()`, or `id()` if there is no `name()`.
 - The chosen `layer()` (default `counties`) still renders underneath as a faded outline so points are drawn on top of a recognisable backdrop.
 
 ### Hexbin
@@ -195,7 +195,7 @@ So an all-US 50-state choropleth needs **no new data file**: supply 2-digit stat
 
 ### 2. Add a new geography
 
-Put a `<geo>_counties.topojson` (TopoJSON) or a `<geo>.geojson` (GeoJSON FeatureCollection) next to the ado files and pass `geo(<geo>)`. Standard pipeline for a TopoJSON file:
+Put a `<geo>_counties.topojson` (TopoJSON) or a `<geo>.geojson` (GeoJSON FeatureCollection) in the working folder, in a folder on the adopath, or in `PLUS/s/sparkta2/`, where sparkta2 keeps its map files, and pass `geo(<geo>)`. Standard pipeline for a TopoJSON file:
 
 1. Source a shapefile (US Census TIGER for US geographies; [Natural Earth](https://www.naturalearthdata.com/) or [GADM](https://gadm.org/) for international).
 2. Convert to TopoJSON with [mapshaper](https://mapshaper.org) (has a GUI: drop the shapefile, "Export" as TopoJSON, pick quantization 1e5) or [topojson-server](https://github.com/topojson/topojson-server).
@@ -420,13 +420,13 @@ To draw a chart with the bundled engine in place of sparkta, change `type(bar)` 
 
 ### Zeros and missing values: `zeroneutral` and `zerolabel()`
 
-For a variable where an exact zero means "none" (installed capacity, say), `zeroneutral` draws zeros in neutral grey, computes the class breaks from the remaining values, and adds a legend key labeled by `zerolabel()` (default `Zero`, or `Zero in both` on a bivariate map). It is off by default, so zeros and negative values are classified like any other value.
+For a variable where an exact zero means "none" (installed capacity, say), `zeroneutral` draws zeros in neutral grey, computes the class breaks from the positive values, and adds a legend key labeled by `zerolabel()` (default `Zero`, or `Zero in both` on a bivariate map). Use it for a variable that is never negative, because negative values all fall in the lowest class. It is off by default, so zeros and negative values are classified like any other value.
 
 Missing values draw in grey as no data and are left out of the class breaks. On a hexbin map, points with a missing value are left out of the hexagons.
 
 ### Labels and titles
 
-`xlabel()` and `ylabel()` default to the variable label, and to the variable name if there is no label, so legends, mode buttons, and tooltips show "Poverty rate (%)" without extra options. Among the native charts, only `line2` draws axis titles. Category, group, level, and tab labels, and `title()`, `subtitle()`, and `note()`, show text exactly as typed, including `$`, `&`, and `<`.
+`xlabel()` and `ylabel()` default to the variable label, and to the variable name if there is no label, so legends, mode buttons, and tooltips show "Poverty rate (%)" without extra options. Among the native charts, only `line2` draws axis titles. Category, group, level, and tab labels, and `title()`, `subtitle()`, and `note()`, show text exactly as typed, including `$`, `&`, and `<`. In a do-file, type a dollar sign that stands before a letter as `\$`, as in `title("Revenue (\$M)")`, because Stata reads `$M` as a global macro.
 
 ### Scale bar, north arrow, and borders
 
@@ -439,7 +439,7 @@ Missing values draw in grey as no data and are left out of the class breaks. On 
 ```stata
 * Comptroller-region outlines + state lines on top of a county choropleth
 sparkta2 poverty_rate, id(fips) name(county) type(choropleth) ///
-    overlays(region states) maplabels export(overlay.html) offline
+    overlays(region_n states) maplabels export(overlay.html) offline
 ```
 
 Each token becomes a checkbox in the **Layers** section of the controls panel. A token that names a TopoJSON *object* (`states`, `nation`, or any object in a custom file) draws that object's boundaries above the data layer. A token that names a *variable in your data* dissolves the focused features by the variable's value in the browser (`topojson.merge`) and draws the outline of each group with the group name at its centroid. This works like a dissolve in QGIS, without an extra shapefile or GIS software. The checkbox label is the variable label. A variable that is filled in for only a few features outlines just those features, which marks a set of key counties, for example.
@@ -480,12 +480,12 @@ For chart types passed to sparkta, `dashtab()` stops with an error, because spar
 
 - `download` adds an Export menu with **PNG**, **SVG**, and **Print to PDF…** (the browser's print dialog, with a print style that hides the controls panel and the tooltip).
 - `downloadpos(side | below | none)` keeps the menu in the side panel, moves it to a right-aligned footer under the chart, or hides it. With `below` and no other controls, the page leaves out the 240-pixel side panel. On a map, also add `nozoom`. This is useful for narrow embeds and single figures.
-- `datatable` adds **Download CSV** (every embedded row with the original Stata variable names, including `tooltipvars()`) and **View data table** (a scrollable table under the chart with the rows that pass the active filters, sliders, and search).
+- `datatable` adds **Download CSV** (every row of the map or of the open tab, including `tooltipvars()`; the `id()`, `name()`, `lat()`, and `lon()` columns are named id, name, lat, and lon, and the others keep their Stata names) and **View data table** (a scrollable table under the chart with the rows that pass the active filters, sliders, and search).
 - `animate` fades the features in over about 450 ms, with a small delay from one feature to the next, when the chart scrolls into view. It runs once.
 
 ### Long category labels: `wraplabel()` and `gutterwidth()`
 
-`wraplabel(auto | on | off)` sets how category names are shown on horizontal `bar2` charts and on `divbar`; `wrap` and `truncate` are synonyms for `on` and `off`. `auto` (the default for `bar2`) wraps the names when the longest has more than about 28 characters, `on` (the default for `divbar`) always wraps, and `off` keeps each name on one line and ends a long one with an ellipsis. `gutterwidth(#)` sets the width of the left margin in pixels.
+`wraplabel(auto | on | off)` sets how category names are shown on horizontal `bar2` charts and on `divbar`; `wrap` and `truncate` are synonyms for `on` and `off`. `auto` (the default for `bar2`) wraps the names when the longest has more than about 28 characters, `on` (the default for `divbar`) always wraps, and `off` keeps each name on one line and ends a long one with an ellipsis. `gutterwidth(#)` sets the width of the left margin in pixels. On a `bar2` chart with `over()`, names stay on one line, so widen the margin with `gutterwidth()` if they are long.
 
 ### Pages inside other pages: iframe height
 
