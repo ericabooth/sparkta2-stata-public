@@ -561,11 +561,11 @@ sparkta2 pct_agree, name(q) type(bar2) horizontal                            ///
     width(900) height(720) offline noopen                                     ///
     export("`out'/09j_c_off.html")
 
-* (d) gutterwidth(180) + wraplabel(off) -- narrow gutter, more aggressive truncation
+* (d) gutterwidth(120) + wraplabel(off) -- narrow gutter, more aggressive truncation
 sparkta2 pct_agree, name(q) type(bar2) horizontal                            ///
-    wraplabel(off) gutterwidth(180) tx2036style downloadpos(below)             ///
+    wraplabel(off) gutterwidth(120) tx2036style downloadpos(below)             ///
     scheme(blues)                                                             ///
-    title("9j-d. gutterwidth(180) + wraplabel(off) -- narrow embed mode")     ///
+    title("9j-d. gutterwidth(120) + wraplabel(off) -- narrow embed mode")     ///
     subtitle("Narrower gutter trades label fidelity for a thinner chart")    ///
     width(900) height(720) offline noopen                                     ///
     export("`out'/09j_d_narrow.html")
@@ -573,7 +573,7 @@ sparkta2 pct_agree, name(q) type(bar2) horizontal                            ///
 * Combine the four modes into a single dashboard so the user can scan them.
 sparkta2_dashboard,                                                           ///
     files("09j_a_auto.html 09j_b_on.html 09j_c_off.html 09j_d_narrow.html")  ///
-    titles("a. wraplabel(auto)|b. wraplabel(on)|c. wraplabel(off)|d. gutterwidth(180) + wraplabel(off)") ///
+    titles("a. wraplabel(auto)|b. wraplabel(on)|c. wraplabel(off)|d. gutterwidth(120) + wraplabel(off)") ///
     heights("740") tx2036style                                                ///
     title("Label-wrap control on horizontal bar2 (9 Likert items, % Agree)") ///
     subtitle("Four modes side-by-side: auto (default heuristic), on (always wrap), off (truncate with ellipsis), and a narrow-gutter variant.  All driven by wraplabel() and gutterwidth().") ///

@@ -23,5 +23,5 @@
 *     numbers must agree.  test_sparkta2_enginecheck.do checks them.
 program define sparkta2_version, rclass
     version 17.0
-    return local version "0.8.15"
+    return local version "0.8.16"
 end

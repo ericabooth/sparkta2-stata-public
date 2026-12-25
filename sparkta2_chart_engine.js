@@ -1,4 +1,4 @@
-/* sparkta2-engine 0.8.15 -- sparkta2_findfile reads this line; it must match the ado version */
+/* sparkta2-engine 0.8.16 -- sparkta2_findfile reads this line; it must match the ado version */
 /* sparkta2_chart_engine.js -- D3 v7 engine for native (non-map) sparkta2 chart types.
    Builds on:
      https://observablehq.com/@d3/bar-chart-race
@@ -80,13 +80,11 @@
     };
   }
   function luminance(hex) {
-    // Convert #rrggbb to relative luminance for label-contrast picking.
-    var m = /^#?([0-9a-f]{6})$/i.exec(hex || "");
-    if (!m) return 0.5;
-    var n = parseInt(m[1], 16);
-    var r = ((n >> 16) & 255) / 255;
-    var g = ((n >> 8)  & 255) / 255;
-    var b = ( n        & 255) / 255;
+    // Relative luminance of any CSS color (#rrggbb or rgb()), for label contrast.
+    var c0 = d3.color(hex || "");
+    if (!c0) return 0.5;
+    c0 = c0.rgb();
+    var r = c0.r / 255, g = c0.g / 255, b = c0.b / 255;
     function lin(c) { return c <= 0.03928 ? c/12.92 : Math.pow((c+0.055)/1.055, 2.4); }
     return 0.2126*lin(r) + 0.7152*lin(g) + 0.0722*lin(b);
   }
@@ -1185,15 +1183,23 @@
       }
       // Center level: default is the middle of the list when odd count;
       // when even, divide between the two middle ones (no level centered).
-      var centerLevel = meta.centerlevel || (levels.length % 2 === 1 ? levels[Math.floor(levels.length/2)] : null);
+      var midLevel = (levels.length % 2 === 1 ? levels[Math.floor(levels.length/2)] : null);
+      var centerLevel = midLevel;
+      if (meta.centerlevel) {
+        // match the requested level without regard to case or outer spaces
+        var want = String(meta.centerlevel).trim().toLowerCase();
+        var hit = levels.filter(function (lv) { return String(lv).trim().toLowerCase() === want; });
+        centerLevel = hit.length ? hit[0] : midLevel;
+      }
 
       // Diverging palette: assign red shades to the "negative" levels (those
       // before center) and blue shades to the "positive" levels (after).
       // The center level (if any) gets a neutral fill.
       var negLevels = [], posLevels = [];
       var negPart = true;
-      levels.forEach(function (lv) {
+      levels.forEach(function (lv, i) {
         if (lv === centerLevel) { negPart = false; return; }
+        if (centerLevel === null && i >= levels.length / 2) negPart = false;
         if (negPart) negLevels.push(lv);
         else         posLevels.push(lv);
       });

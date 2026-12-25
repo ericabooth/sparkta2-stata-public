@@ -19,7 +19,7 @@ Map design borrows from Mike Bostock's Observable notebooks ([d3/bivariate-choro
 
 ## Status
 
-Current version: **v0.8.15** (2026-12-24). Live demo gallery: https://ericabooth.github.io/Sparkta2_Example_Site/
+Current version: **v0.8.16** (2026-12-25). Live demo gallery: https://ericabooth.github.io/Sparkta2_Example_Site/
 
 Jump to [Install](#install), [Quick start](#quick-start), or the [Version history](#version-history) table at the end of this page. If you are upgrading from before v0.8.11, note that pages and charts now use a neutral look by default; see [Colors](#colors).
 
@@ -264,7 +264,7 @@ If your panhandle top is not flat, or is tilted differently from what's shown he
 1. **`geo()` value.** `geo(texas)` and other Texas files (`texas_districts`, or any name starting `texas_` or `tx_`) pick `albers_tx`; `geo(us)` picks `albers_usa`; any other geography picks an Albers projection centered on its own features (`albers_usa` in versions before v0.8.13).
 2. **`layer()` value.** `layer(states|nation)` overrides the geo default and forces `albers_usa`, so `geo(texas) layer(states)` is using the composite, not the Texas-tuned preset.
 3. **Explicit `projection() / rotate() / parallels() / center()`** you've passed. These take precedence over the preset defaults.
-4. **Installed version.** Versions before v0.6.1 used `albers_usa` for every map, and v0.6.1 to v0.7.7 used `albers_tx` with `rotate(99) parallels(27.5 35.5)`. Every sparkta2 map call prints a line like `[sparkta2 v0.8.15]` in the Stata Results window; that is the running version.
+4. **Installed version.** Versions before v0.6.1 used `albers_usa` for every map, and v0.6.1 to v0.7.7 used `albers_tx` with `rotate(99) parallels(27.5 35.5)`. Every sparkta2 map call prints a line like `[sparkta2 v0.8.16]` in the Stata Results window; that is the running version.
 
 ## More examples
 
@@ -570,6 +570,7 @@ Maps and native charts:
 
 | Version | Date | Added or changed |
 |---|---|---|
+| 0.8.16 | 2026-12-25 | `filters()`, `sliders()`, and `search` redraw the marks on `type(points)` and `type(hexbin)` maps. A diverging bar chart with an even number of levels splits between the two middle ones, `centerlevel()` ignores case, and segment labels turn dark on pale colors. |
 | 0.8.15 | 2026-12-24 | `over()`, `name()`, `cutout()`, and the other sparkta options also work with `export()`. The bivariate legend now places its nine colors as the map does and wraps long axis labels, and the `line2` hover names each value by its own axis. |
 | 0.8.14 | 2026-11-14 | Missing map values now draw grey as no data and are left out of the class breaks and the hexagons, so legend cutpoints can differ from earlier versions when the data have missing values. |
 | 0.8.13 | 2026-11-12 | `overlays()` with a variable also outlines its groups on GeoJSON geographies such as `texas_districts`. The default projection now follows the geography: Texas files use the Texas-tuned projection, and other custom geographies use one centered on their own features. |

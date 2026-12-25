@@ -1,4 +1,4 @@
-/* sparkta2-engine 0.8.15 -- sparkta2_findfile reads this line; it must match the ado version */
+/* sparkta2-engine 0.8.16 -- sparkta2_findfile reads this line; it must match the ado version */
 /* sparkta2_engine.js -- D3 choropleth + bivariate + hexbin + points map engine
    Builds on:
      https://observablehq.com/@d3/bivariate-choropleth
@@ -1030,6 +1030,7 @@
         return { row: d, x: xy[0], y: xy[1] };
       }).filter(function (p) { return p; });
 
+      panel.gPts.selectAll("*").remove();
       var circles = panel.gPts.selectAll("circle").data(pts).enter().append("circle")
         .attr("cx", function (p) { return p.x; })
         .attr("cy", function (p) { return p.y; })
@@ -1071,7 +1072,7 @@
       var points = [];
       if (hasLatLon) {
         data.forEach(function (d) {
-          if (d.lat == null || d.lon == null) return;
+          if (d.lat == null || d.lon == null || !passes(d)) return;
           var xy = panel.projection([+d.lon, +d.lat]);
           if (!xy) return;
           var v = num(d[palette.xVar]);
@@ -1120,6 +1121,7 @@
       panel._palette.scale = scale;
       panel._palette.varLabel = (meta.xlabel || meta.xvar || "Value") + " (" + hexStat + ")";
 
+      panel.gHex.selectAll("*").remove();
       var hexes = panel.gHex.selectAll("path.hex").data(bins).enter().append("path")
         .attr("class", "hex")
         .attr("d", hb.hexagon())
@@ -1564,10 +1566,10 @@
 
       var inputLo = track.append("input")
         .attr("type", "range").attr("min", s.min - pad).attr("max", s.max + pad)
-        .attr("step", (span / 200) || 0.01).property("value", lo);
+        .attr("step", "any").property("value", lo);
       var inputHi = track.append("input")
         .attr("type", "range").attr("min", s.min - pad).attr("max", s.max + pad)
-        .attr("step", (span / 200) || 0.01).property("value", hi);
+        .attr("step", "any").property("value", hi);
 
       function updateFill() {
         var v0 = +inputLo.property("value");

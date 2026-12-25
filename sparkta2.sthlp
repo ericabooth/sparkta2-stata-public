@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.8.15  24dec2026}{...}
+{* *! version 0.8.16  25dec2026}{...}
 {vieweralsosee "" "--"}{...}
 {vieweralsosee "[R] sparkta" "help sparkta"}{...}
 {vieweralsosee "[R] spmap" "help spmap"}{...}
@@ -1026,7 +1026,7 @@ item down the page.{p_end}
 
 {phang}{it:Long form input:}{cmd: name(category) time(yvar)}{it: with}
 {cmd: <xvar>}{it: as the bar value.  Top-N is fixed per frame via}
-{cmd: top()}{it:.  A play/pause/replay button appears in the View panel.}{p_end}
+{cmd: top()}{it:.  A play/pause/replay button appears under Race in the controls panel.}{p_end}
 
 {phang}{cmd}sparkta2 pop, name(county) time(yr) type(barrace) top(10)       ///{p_end}
 {phang}{cmd}    duration(15) scheme(tableau10) download datatable              ///{p_end}
@@ -1053,6 +1053,11 @@ very long labels you want cleanly truncated for grid embeds
 
 {phang}{bf:All four modes on the same 9-item Likert data:}{p_end}
 
+{phang}{cmd}* % Agree by item, from the long Likert data of example 9i{p_end}
+{phang}{cmd}gen byte _pos = inlist(response, "Agree", "Strongly agree"){p_end}
+{phang}{cmd}collapse (sum) pct_agree = share if _pos == 1, by(q item_order){p_end}
+{phang}{cmd}gsort item_order{p_end}
+
 {phang}{cmd}* (a) Default auto -- wrap kicks in because labels are long{p_end}
 {phang}{cmd}sparkta2 pct_agree, name(q) type(bar2) horizontal                          ///{p_end}
 {phang}{cmd}    downloadpos(below) scheme(blues)                                        ///{p_end}
@@ -1073,9 +1078,9 @@ very long labels you want cleanly truncated for grid embeds
 
 {phang}{cmd}* (d) Narrow gutter via gutterwidth -- truncates more aggressively{p_end}
 {phang}{cmd}sparkta2 pct_agree, name(q) type(bar2) horizontal                          ///{p_end}
-{phang}{cmd}    wraplabel(off) gutterwidth(180) downloadpos(below)                       ///{p_end}
+{phang}{cmd}    wraplabel(off) gutterwidth(120) downloadpos(below)                       ///{p_end}
 {phang}{cmd}    scheme(blues)                                                           ///{p_end}
-{phang}{cmd}    title("9j-d. gutterwidth(180) + wraplabel(off)")                        ///{p_end}
+{phang}{cmd}    title("9j-d. gutterwidth(120) + wraplabel(off)")                        ///{p_end}
 {phang}{cmd}    export("09j_d_narrow.html"){p_end}
 
 
@@ -1305,6 +1310,13 @@ declared height; with it, they get a native scrollbar.  Section 11 of
 
 {marker versions}{...}
 {title:Version history}
+
+{phang}
+{bf:0.8.16} (25 Dec 2026): {cmd:filters()}, {cmd:sliders()}, and {cmd:search}
+redraw the marks on {cmd:type(points)} and {cmd:type(hexbin)} maps.  A
+diverging bar chart with an even number of levels splits between the two
+middle ones, {cmd:centerlevel()} ignores case, and segment labels turn dark on
+pale colors.{p_end}
 
 {phang}
 {bf:0.8.15} (24 Dec 2026): {cmd:over()}, {cmd:name()}, {cmd:cutout()}, and the

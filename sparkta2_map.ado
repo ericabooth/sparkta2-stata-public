@@ -1,4 +1,4 @@
-*! sparkta2_map v0.8.15  2026-12-24
+*! sparkta2_map v0.8.16  2026-12-25
 *! sparkta2_map: choropleth, bivariate, hexbin, and point maps for sparkta2
 *
 * Options by group (each one is described in help sparkta2):
