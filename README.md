@@ -10,7 +10,7 @@
 
 > **Why `bar2` / `line2` and not `bar` / `line`?** sparkta draws `type(bar)` and `type(line)` with Chart.js and has its own multi-variable / `stat()` / `fit()` syntax. `sparkta2` passes those two names to sparkta, so do-files written for sparkta work unchanged. The versions drawn by the bundled D3 engine are named `bar2` and `line2`. They have the Export menu, `datatable`, and `animate`, and they take simpler input: `bar2` takes one numeric variable with `name()`, `line2` takes two (`y x`), and both accept an optional `over()`.
 
-Map design borrows from Mike Bostock's Observable notebooks ([d3/bivariate-choropleth](https://observablehq.com/@d3/bivariate-choropleth), [mbostock/methods-of-comparison-compared](https://observablehq.com/@mbostock/methods-of-comparison-compared), [d3/zoom-to-bounding-box](https://observablehq.com/@d3/zoom-to-bounding-box)) and the D3 Graph Gallery ([hexbin map](https://d3-graph-gallery.com/graph/hexbinmap_geo_label.html), [background map](https://d3-graph-gallery.com/graph/backgroundmap_country.html)). `d3-hexbin` v0.2.2 is bundled (MIT, © Mike Bostock).
+Map design borrows from Mike Bostock's Observable notebooks ([d3/bivariate-choropleth](https://observablehq.com/@d3/bivariate-choropleth), [mbostock/methods-of-comparison-compared](https://observablehq.com/@mbostock/methods-of-comparison-compared), [d3/zoom-to-bounding-box](https://observablehq.com/@d3/zoom-to-bounding-box)) and the D3 Graph Gallery ([hexbin map](https://d3-graph-gallery.com/graph/hexbinmap_geo_label.html), [background map](https://d3-graph-gallery.com/graph/backgroundmap_country.html)). `d3-hexbin` v0.2.2 is bundled (BSD 3-Clause, © Mike Bostock).
 
 <img width="900" alt="Bivariate choropleth of 254 Texas counties: poverty rate against uninsured rate, with the 3x3 bivariate legend" src="assets/01_bivariate_choropleth.png" />
 
@@ -357,6 +357,7 @@ The district boundaries ship with the package; the district data file (`NCES_EDG
 ```stata
 use "NCES_EDGE_Texas_District_Map.dta", clear
 destring intptlat intptlon, replace force
+generate float frpl_pct100 = frpl_pct * 100
 sparkta2 frpl_pct100 students_per_teacher,                     ///
     id(leaid) name(name) geo(texas_districts) idwidth(7)       ///
     type(bivariate) scheme(rdbu)                                ///
