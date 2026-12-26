@@ -714,8 +714,9 @@ void _s2c_rowcheck(string scalar path, string scalar order, string scalar center
     v = uniqrows(v)
     o = v'
     if (order != "") {
-        o = tokens(order, "|")
-        o = select(o, o :!= "|")
+        // tokens() drops blanks after a pipe, which the page does not
+        o = tokens(subinstr(order, " ", char(1)), "|")
+        o = subinstr(select(o, o :!= "|"), char(1), " ")
         for (i = 1; i <= cols(o); i++) o[i] = _s2c_js(o[i])
         k = J(0, 1, "")
         for (i = 1; i <= rows(v); i++) {

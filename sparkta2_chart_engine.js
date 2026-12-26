@@ -540,7 +540,7 @@
         .on("mousemove", function (ev, d) {
           var pct = total ? (100 * d.value / total) : 0;
           var lines = [
-            "<strong>" + esc(d.data.__cat || "Slice") + "</strong>",
+            "<strong>" + esc(d.data.name || "Slice") + "</strong>",
             "Value: " + fmt(d.value) + " (" + fmtPct(pct) + ")"
           ];
           appendTipvars(d.data, lines);
@@ -564,7 +564,7 @@
             d3.select(this)
               .style("fill", fill)
               .append("tspan").attr("x", 0).attr("dy", "-.3em")
-              .style("font-weight", 600).text(d.data.__cat || "");
+              .style("font-weight", 600).text(d.data.name || "");
             d3.select(this).append("tspan").attr("x", 0).attr("dy", "1.1em")
               .style("font-size", "10px").text(d3.format(".0f")(pct) + "%");
           });
