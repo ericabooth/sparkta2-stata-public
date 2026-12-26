@@ -251,6 +251,7 @@ Map {cmd:type()} values:
 {synopt :{cmd:time(}{it:varname}{cmd:)}}time variable ({cmd:barrace}; required){p_end}
 {synopt :{cmd:top(}{it:#}{cmd:)}}categories shown per frame ({cmd:barrace}); default 12{p_end}
 {synopt :{cmd:duration(}{it:#}{cmd:)}}total animation seconds ({cmd:barrace}); default 25{p_end}
+{synopt :{cmd:fps(}{it:#}{cmd:)}}frames per second ({cmd:barrace}); default 12{p_end}
 
 {syntab :Higher-order tabs (v0.8.0)}
 {synopt :{cmd:dashtab(}{it:varname}{cmd:)}}one full map per level of {it:varname}, with a tab bar above the output; string or labeled-numeric, 2-10 levels ({cmd:levelsof} order); native types only{p_end}
@@ -415,8 +416,8 @@ the two approaches below.
 (254 TX, 5-digit FIPS), {bf:states} (56 features: the 50 states, DC, and
 five territories; 2-digit FIPS), and {bf:nation} (one US outline). To draw
 an all-US state choropleth, supply 2-digit state FIPS in {cmd:id()} and pass
-{cmd:layer(states) idwidth(2)}. The same data drives {cmd:type(hexbin)}
-for a state-level hexbin variant.
+{cmd:layer(states) idwidth(2)}. The same data drives {cmd:type(bivariate)}
+when you have two measures for each state.
 
 {phang}
 {bf:Add a new geography.}{break}
@@ -935,8 +936,9 @@ just add clutter.{p_end}
 {cmd:level()} is the response category, and {it:xvar} is the share (numeric
 percent).  {cmd:levelorder()} lets you fix the response order via a
 pipe-separated string; {cmd:centerlevel()} declares which level the bars
-center on (if odd-numbered, defaults to the middle level; if you have a
-"Don't know" level the convention is to drop it before plotting).{p_end}
+center on (by default the middle level when the number of levels is odd; when
+it is even, the bars split between the two middle levels).  If you have a
+"Don't know" level, drop it before plotting.{p_end}
 
 {phang}{bf:Bonus annotation.}  A {bf:Net (+/-)} column appears at the right
 edge showing each item's net favourability (positive total minus negative
@@ -1280,8 +1282,8 @@ Mirza, F. {bf:sparkta}: interactive HTML charts from Stata.
 
 {pstd}
 sparkta2 maps and charts embed in webdoc2 reports via {cmd:wdiframe}, the same way
-sparkta dashboards do. Write the map / chart .html into the same folder as the
-parent report (file:// enforces same-origin per directory), then:
+sparkta dashboards do. Write the map / chart .html into the parent report's
+folder, or into a folder inside it, and use a relative path:
 
 {phang}{cmd}sparkta2 ..., offline noopen export("mymap.html"){p_end}
 {phang}{cmd}wdiframe mymap.html, height(820px){p_end}

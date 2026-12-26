@@ -386,7 +386,7 @@ wput </div></div></nav>
 
 wput <a id="top"></a>
 wputh1 sparkta2 demo -- maps, native D3 charts, sparkta pass-through
-wput <p class="lead">One long page that embeds twelve sparkta2 outputs via &lt;iframe&gt;: five maps, five sparkta2-native chart types (donut, bar2, line2, divbar, barrace), one label-wrap demo, and two sparkta (Chart.js) pass-through charts.  Every sparkta2-native iframe auto-resizes to its content so it does not get clipped behind a scrollbar.  Section 11 deliberately opts out of auto-resize to demonstrate the <code>data-skip-resize</code> attribute, so it shows a scrollbar.</p>
+wput <p class="lead">One long page that embeds twelve sparkta2 outputs via &lt;iframe&gt;: four maps, five sparkta2-native chart types (donut, bar2, line2, divbar, barrace), one label-wrap demo, and two sparkta (Chart.js) pass-through charts.  Every sparkta2-native iframe auto-resizes to its content so it does not get clipped behind a scrollbar.  Section 11 deliberately opts out of auto-resize to demonstrate the <code>data-skip-resize</code> attribute, so it shows a scrollbar.</p>
 wput <p>The county, region, survey, and enrollment numbers on this page are made up for demonstration.</p>
 
 * ---------- (S1) ----------

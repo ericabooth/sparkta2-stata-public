@@ -339,15 +339,16 @@ sparkta2 pop_mil,                                              ///
     export("06_us_states.html")
 ```
 
-### US 50-state hexbin (same data, hex variant)
+### US 50-state bivariate (same layer, two measures)
 
 ```stata
-sparkta2 pop_mil,                                              ///
+sparkta2 pop_mil gdp_thou,                                     ///
     id(state_fips) name(state_name) geo(texas)                 ///
     layer(states) idwidth(2)                                   ///
-    type(hexbin) scheme(magma) hexradius(28) hexstat(mean)     ///
+    type(bivariate) scheme(rdbu)                               ///
+    modes(bivariate|x|y|diff|ratio) swapbutton download        ///
     width(1200) height(720) offline                            ///
-    export("07_us_states_hex.html")
+    export("07_us_states_bivariate.html")
 ```
 
 ### District choropleth on the bundled NCES boundaries
