@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.8.16  25dec2026}{...}
+{* *! version 0.8.17  25dec2026}{...}
 {vieweralsosee "" "--"}{...}
 {vieweralsosee "[R] sparkta" "help sparkta"}{...}
 {vieweralsosee "[R] spmap" "help spmap"}{...}
@@ -68,8 +68,10 @@ both signs.
 
 {pstd}
 {bf:Negative values and long legends in bar2.}  {cmd:bar2} draws negative
-values from a zero line, and a diverging {cmd:scheme()} such as {bf:rdbu}
-colors the bars by sign.  The {cmd:over()} legend wraps onto extra rows;
+values from a zero line.  With {cmd:stacked}, positive values go up (or right)
+and negative values down (or left), and with {cmd:normalize} each value is a
+share of the sum of the absolute values in its stack.  Without {cmd:over()}, a
+diverging {cmd:scheme()} such as {bf:rdbu} colors the bars by sign.  The {cmd:over()} legend wraps onto extra rows;
 after six rows it ends with the number of groups left.
 
 {pstd}
@@ -181,7 +183,7 @@ Map {cmd:type()} values:
 {synopt :{cmd:id(}{it:varname}{cmd:)}}id variable. 5-digit county FIPS, 5-digit ZIP, 2-digit state FIPS, 11-digit tract GEOID, etc. Numeric ids are zero-padded to {cmd:idwidth()}; string ids are left as-is and only padded when shorter than {cmd:idwidth()}.{p_end}
 {synopt :{cmd:name(}{it:varname}{cmd:)}}display name for tooltips and the search box{p_end}
 {synopt :{cmd:geo(}{it:string}{cmd:)}}geography label; chooses {it:<geo>_counties.topojson} or {it:<geo>.geojson}. Default {bf:texas}{p_end}
-{synopt :{cmd:layer(}{it:string}{cmd:)}}TopoJSON object to draw. The bundled Texas file has {bf:counties} (default), {bf:states}, and {bf:nation}; your own file may have others. If omitted, the engine uses counties, districts, zctas, or tracts if the file has one, and otherwise the first object.{p_end}
+{synopt :{cmd:layer(}{it:string}{cmd:)}}TopoJSON object to draw. The bundled Texas file has {bf:counties} (default), {bf:states}, and {bf:nation}; your own file may have others. Upper and lower case do not matter, unless two objects differ only in case. If omitted, the engine uses counties, districts, zctas, or tracts if the file has one, and otherwise the first object.{p_end}
 {synopt :{cmd:idwidth(}{it:#}{cmd:)}}zero-pad width for short {cmd:id()} values; default 5. Ids longer than this width are written verbatim, without truncation.{p_end}
 {synopt :{cmd:lat(}{it:varname}{cmd:)}}numeric latitude (required for {cmd:type(points)}; optional for {cmd:type(hexbin)}){p_end}
 {synopt :{cmd:lon(}{it:varname}{cmd:)}}numeric longitude{p_end}
@@ -314,7 +316,7 @@ Stata option. The table below maps the option to the in-browser behavior.
 {synopt :{cmd:animate}}On first paint, the map is invisible; an IntersectionObserver fires when the chart scrolls into view and the features fade in over ~450ms with a small per-feature stagger. The animation runs once and does not re-trigger on subsequent scrolls.{p_end}
 {synopt :{cmd:downloadpos()}}Places the Export menu either in the side controls panel ({cmd:side}, default), in a right-aligned footer below the chart ({cmd:below}), or hides it entirely ({cmd:none}).  When set to {cmd:below} and there are no other controls (no filters, sliders, modes, search), the side panel collapses entirely so the page doesn't reserve the 240px sidebar.  On a map, also add {cmd:nozoom}.{p_end}
 {synopt :{cmd:tx2036style}}{it:Internal house style, off by default.}  Switches the page colors to the author's house colors, loads Montserrat from Google Fonts as the HTML body font, and tightens typography (heavy h1 weight, kerning).  SVG text stays on the system stack so {cmd:getComputedTextLength} measurements (used by divbar wrap, donut label suppression) stay stable across the async font load, and the page falls back to a system sans-serif if the font cannot load.  Add {cmd:scheme(tx2036)} on a native chart for the house palette as well.{p_end}
-{synopt :{cmd:wraplabel()}}Controls how long category labels render on {cmd:type(bar2)} (horizontal) and {cmd:type(divbar)}.  {cmd:auto} (default for bar2) wraps when the longest label exceeds ~28 characters.  {cmd:on} (default for divbar; aliased {cmd:wrap}) always wraps to a multi-line block.  With {cmd:over()}, bar2 names stay on one line; widen the margin with {cmd:gutterwidth()}.  {cmd:off} (aliased {cmd:truncate}) renders a single line and truncates with a Unicode ellipsis (...) when a label exceeds the gutter width.  No effect on the other chart types or on vertical bars.{p_end}
+{synopt :{cmd:wraplabel()}}Controls how long category labels render on {cmd:type(bar2)} (horizontal) and {cmd:type(divbar)}.  {cmd:auto} (default for bar2) wraps when the longest label exceeds ~28 characters.  {cmd:on} (default for divbar; aliased {cmd:wrap}) always wraps to a multi-line block.  All settings work with and without {cmd:over()}.  {cmd:off} (aliased {cmd:truncate}) renders a single line and truncates with a Unicode ellipsis (...) when a label exceeds the gutter width.  No effect on the other chart types or on vertical bars.{p_end}
 {synopt :{cmd:gutterwidth()}}Override the left-margin width in pixels for the category-label gutter on horizontal {cmd:bar2} and on {cmd:divbar}.  Default depends on context: 160 (bar2 no-wrap), 300 (bar2 wrap), 300 (divbar).  Useful for tight grid embeds where you want to trade wrap fidelity for a narrower chart.{p_end}
 {synopt :{cmd:projection()}}Picks the d3 projection.  Default is auto: {cmd:geo(texas)} and other Texas files such as {cmd:geo(texas_districts)} (any name that starts with {cmd:texas_} or {cmd:tx_}) -> {bf:albers_tx} (Texas-tuned d3.geoAlbers: rotate=[101.5,0], center=[0,31.5], parallels=[27.5,36.5], which draws the panhandle's top edge flat); {cmd:geo(us)} or {cmd:layer(states|nation)} -> {bf:albers_usa} (the d3.geoAlbersUsa composite with AK/HI insets); any other geography gets an Albers projection centered on its own features, unless it spans most of the country, in which case {bf:albers_usa} is used.  Explicit values: {bf:albers_usa}, {bf:albers_tx}, {bf:albers} (generic Albers; use with {cmd:rotate()}/{cmd:parallels()}/{cmd:center()} to tune), {bf:mercator}.  {help sparkta2##projection:Projection tuning} below gives the settings that earlier versions used.{p_end}
 {synopt :{cmd:rotate() parallels() center()}}Numeric overrides applied on top of the chosen preset.  {cmd:rotate(}{it:lambda}{cmd:)} or {cmd:rotate(}{it:lambda phi}{cmd:)} sets the projection rotation in degrees.  {cmd:parallels(}{it:p1 p2}{cmd:)} sets the two Albers standard parallels in degrees.  {cmd:center(}{it:lon lat}{cmd:)} sets the projection center in degrees.  These have no effect under {cmd:projection(albers_usa)} because the composite projection does not expose them.{p_end}
@@ -596,9 +598,10 @@ with region names on top of a county choropleth.  The checkbox label is
 the variable label.{p_end}
 
 {phang2}o  the {bf:name of another object} in the TopoJSON ({cmd:states},
-{cmd:nation}, ...), drawn as a boundary mesh.  Matching is exact: a token
-only counts as a variable when a variable of exactly that name exists
-(abbreviations do not capture it).{p_end}
+{cmd:nation}, ...), drawn as a boundary mesh.  A token counts as a variable
+only when a variable of exactly that name exists (abbreviations do not
+capture it).  Object names match in upper or lower case, and a token that is
+neither a variable nor an object in the file prints a note.{p_end}
 
 {pstd}
 {bf:Highlight layers.}  A dissolve variable may be {bf:sparse}: rows with
@@ -1126,12 +1129,12 @@ very long labels you want cleanly truncated for grid embeds
 
 {phang}{cmd}* level 1 = county values; level 2 = the region MEANS repeated{p_end}
 {phang}{cmd}* across each region's counties (same ids, coarser signal){p_end}
-{phang}{cmd}collapse (mean) pov_reg = poverty_rate, by(region) {it:...then merge + stack long}{p_end}
+{phang}{cmd}collapse (mean) pov_reg = poverty_rate, by(region_n) {it:...then merge + stack long}{p_end}
 {phang}{cmd}generate str28 keystudy = ""{p_end}
 {phang}{cmd}replace keystudy = "Key study counties" if inlist(fips, 48201, 48113, 48439){p_end}
 {phang}{cmd}sparkta2 poverty_rate uninsured_rate, id(fips) name(county)    ///{p_end}
 {phang}{cmd}    type(bivariate) dashtab(level) overlays(region_n keystudy) ///{p_end}
-{phang}{cmd}    maplabels labelsize(6) filters(region)                     ///{p_end}
+{phang}{cmd}    maplabels labelsize(6) filters(region_n)                   ///{p_end}
 {phang}{cmd}    sliders(poverty_rate) search swapbutton download datatable ///{p_end}
 {phang}{cmd}    downloadpos(below) export(kitchen_sink.html) offline{p_end}
 
@@ -1322,6 +1325,15 @@ declared height; with it, they get a native scrollbar.  Section 11 of
 
 {marker versions}{...}
 {title:Version history}
+
+{phang}
+{bf:0.8.17} (25 Dec 2026): {cmd:bar2} with {cmd:stacked} draws negative values
+below (or left of) a zero line, and {cmd:wraplabel()} also works with
+{cmd:over()}.  {cmd:layer()}, {cmd:dashtablayer()}, and {cmd:overlays()} accept
+object names with capital letters, and a name that the map file does not have
+prints a note.  {cmd:sliders()} skips a variable with no values.
+{cmd:zoomto()} places the chosen features beside the legend, and saved PNG and
+SVG maps keep the border and label styles.{p_end}
 
 {phang}
 {bf:0.8.16} (25 Dec 2026): {cmd:filters()}, {cmd:sliders()}, and {cmd:search}

@@ -1,4 +1,4 @@
-/* sparkta2-engine 0.8.16 -- sparkta2_findfile reads this line; it must match the ado version */
+/* sparkta2-engine 0.8.17 -- sparkta2_findfile reads this line; it must match the ado version */
 /* sparkta2_engine.js -- D3 choropleth + bivariate + hexbin + points map engine
    Builds on:
      https://observablehq.com/@d3/bivariate-choropleth
@@ -273,7 +273,17 @@
     var isGeoJSON = (topo.type === "FeatureCollection");
     var layerName = meta.layer || "";
     var features = [];
+    // Name of a TopoJSON object: as typed, then in lowercase, then the first
+    // one that differs only in case.  An unknown name comes back unchanged.
+    function objectName(want) {
+      if (topo.objects[want]) return want;
+      var low = String(want).toLowerCase();
+      if (topo.objects[low]) return low;
+      var hit = Object.keys(topo.objects).filter(function (k) { return k.toLowerCase() === low; });
+      return hit.length ? hit[0] : want;
+    }
     if (isGeoJSON) {
+      layerName = layerName.toLowerCase();
       features = topo.features || [];
     } else {
       if (!layerName) {
@@ -283,6 +293,7 @@
         else if (topo.objects.tracts)    layerName = "tracts";
         else                              layerName = Object.keys(topo.objects)[0];
       }
+      else layerName = objectName(layerName);
       features = topo.objects[layerName]
         ? topojson.feature(topo, topo.objects[layerName]).features
         : [];
@@ -818,9 +829,10 @@
         return out;
       }
       if (ov.kind === "object") {
-        if (topo.objects[ov.key]) {
+        var ovObj = topo.objects[objectName(ov.key)];
+        if (ovObj) {
           out = [{ type: "Feature", properties: {},
-                   geometry: topojson.mesh(topo, topo.objects[ov.key]) }];
+                   geometry: topojson.mesh(topo, ovObj) }];
         }
       }
       else {  // groupvar: dissolve focused-layer features by the o__<key> field
@@ -1159,8 +1171,10 @@
       var fc = { type: "FeatureCollection", features: featureSet };
       var b = panel.pathGen.bounds(fc);
       var x0 = b[0][0], y0 = b[0][1], x1 = b[1][0], y1 = b[1][1];
-      var k = Math.min(12, 0.9 / Math.max((x1 - x0) / panel.w, (y1 - y0) / panel.h));
-      var tx = panel.w / 2 - k * (x0 + x1) / 2;
+      // Fit the set into the part of the panel left of the legend.
+      var fw = panel.w - panel.margin.right;
+      var k = Math.max(1, Math.min(12, 0.9 / Math.max((x1 - x0) / fw, (y1 - y0) / panel.h)));
+      var tx = fw / 2 - k * (x0 + x1) / 2;
       var ty = panel.h / 2 - k * (y0 + y1) / 2;
       panel.svg.call(panel.zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(k));
     }
@@ -1598,14 +1612,29 @@
       else compositePNG([panels[0]]);
     }
 
+    // ---- Styles of the saved PNG and SVG --------------------------------
+    // The border comes from the page, so linecolor() and linewidth() are
+    // kept; the label rules repeat those that sparkta2_writehtml.ado writes.
+    function exportCSS() {
+      var stroke = "#fff", width = ".45px";
+      var node = document.querySelector("path.region:not(.hl)");
+      if (node) {
+        var cs = window.getComputedStyle(node);
+        stroke = cs.stroke || stroke;
+        width = cs.strokeWidth || width;
+      }
+      return ".region{stroke:" + stroke + ";stroke-width:" + width + "}" +
+        ".region.dim{fill:#f1f5f9}" +
+        ".legend text{font:12px sans-serif;fill:#334155}" +
+        ".maplabel{paint-order:stroke;stroke:#fff;stroke-width:2.4px;stroke-linejoin:round;fill:#334155}" +
+        ".ovlabel{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round;fill:#0f172a;font-weight:600}" +
+        "text{font-family:-apple-system,sans-serif}";
+    }
+
     // ---- SVG download: serialize the live SVG with inlined CSS -----------
     function downloadSVG() {
       var panelList = state.multiples ? panels : [panels[0]];
-      var inlineCSS =
-        ".region{stroke:#fff;stroke-width:.45px}" +
-        ".region.dim{fill:#f1f5f9}" +
-        ".legend text{font:12px sans-serif;fill:#334155}" +
-        "text{font-family:-apple-system,sans-serif}";
+      var inlineCSS = exportCSS();
 
       if (panelList.length === 1) {
         var clone = panelList[0].svg.node().cloneNode(true);
@@ -1820,11 +1849,7 @@
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      var inlineCSS =
-        ".region{stroke:#fff;stroke-width:.45px}" +
-        ".region.dim{fill:#f1f5f9}" +
-        ".legend text{font:12px sans-serif;fill:#334155}" +
-        "text{font-family:-apple-system,sans-serif}";
+      var inlineCSS = exportCSS();
 
       var yOffset = 0;
       var loaded = 0;

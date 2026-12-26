@@ -1,4 +1,4 @@
-*! sparkta2_map v0.8.16  2026-12-25
+*! sparkta2_map v0.8.17  2026-12-25
 *! sparkta2_map: choropleth, bivariate, hexbin, and point maps for sparkta2
 *
 * Options by group (each one is described in help sparkta2):
@@ -363,8 +363,6 @@ program define sparkta2_map, rclass
         else local title "Choropleth: `xvar'"
     }
 
-    if "`layer'" != "" local layer = lower("`layer'")
-
     if "`export'" == "" {
         local export "`c(pwd)'/sparkta2_`type'_`geo'.html"
     }
@@ -515,7 +513,7 @@ program define sparkta2_map, rclass
                 local _piece "`_rest'"
                 local _rest ""
             }
-            if "`_piece'" != "" local _tlayer_`_t' = lower(strtrim("`_piece'"))
+            if "`_piece'" != "" local _tlayer_`_t' = strtrim("`_piece'")
         }
     }
     if "`dashtabidwidth'" != "" {
@@ -564,7 +562,7 @@ program define sparkta2_map, rclass
             }
             else {
                 local _ovkind_`_n_ov' "object"
-                local _ovkey_`_n_ov' = lower("`_ov'")
+                local _ovkey_`_n_ov' "`_ov'"
                 local _ovlab_`_n_ov' = strproper("`_ov'") + " outline"
             }
         }
@@ -573,17 +571,55 @@ program define sparkta2_map, rclass
 
     * An object token (states, nation) names a second layer inside a
     * TopoJSON file.  A GeoJSON file has only one layer, so such a token
-    * cannot be drawn there: say so instead of drawing nothing.  Group
-    * variables work with either kind of file.
+    * cannot be drawn there, and neither can a name that a TopoJSON file does
+    * not have: say so instead of drawing nothing.  Group variables work with
+    * either kind of file.
+    local _anyobj 0
     forvalues _o = 1/`_n_ov' {
-        if "`_ovkind_`_o''" == "object" {
-            forvalues _t = 1/`_ntabs' {
-                if lower(substr("`_ttopo_`_t''", -8, .)) == ".geojson" {
+        if "`_ovkind_`_o''" == "object" local _anyobj 1
+    }
+    forvalues _t = 1/`_ntabs' {
+        * Tabs with the same file and layer share the notes of the first one.
+        local _seenfile 0
+        local _seenlayer 0
+        forvalues _u = 1/`=`_t' - 1' {
+            if `"`_ttopo_`_u''"' == `"`_ttopo_`_t''"' {
+                local _seenfile 1
+                if "`_tlayer_`_u''" == "`_tlayer_`_t''" local _seenlayer 1
+            }
+        }
+        if `_seenlayer' continue
+        local _isgj = lower(substr("`_ttopo_`_t''", -8, .)) == ".geojson"
+        local _nobj 0
+        * the file is read only if there is a name to check
+        if !`_isgj' & ("`_tlayer_`_t''" != "" | `_anyobj') {
+            mata: _s2m_objects(st_local("_ttopo_`_t'"), "_obj_")
+        }
+        if `_nobj' & "`_tlayer_`_t''" != "" {
+            mata: st_local("_hit", _s2m_objmatch(st_local("_tlayer_`_t'"), "_obj_"))
+            if "`_hit'" == "" {
+                display as text "  sparkta2 note: layer(`_tlayer_`_t'') is not in geo(`_tgeo_`_t'')."
+                display as text "    No regions are drawn.  Layers in that file: `_objlist'"
+            }
+        }
+        if `_seenfile' continue
+        forvalues _o = 1/`_n_ov' {
+            if "`_ovkind_`_o''" != "object" continue
+            if `_isgj' {
+                display as text "  sparkta2 note: overlays(`_ovkey_`_o'') is not drawn on geo(`_tgeo_`_t'')."
+                display as text "    `_ovkey_`_o'' is not a variable, so it is read as a layer inside the"
+                display as text "    geography file, and a GeoJSON file has no second layer.  A variable"
+                display as text "    in overlays() works with GeoJSON: its groups are outlined."
+            }
+            else if `_nobj' {
+                mata: st_local("_hit", _s2m_objmatch(st_local("_ovkey_`_o'"), "_obj_"))
+                if "`_hit'" == "" {
                     display as text "  sparkta2 note: overlays(`_ovkey_`_o'') is not drawn on geo(`_tgeo_`_t'')."
-                    display as text "    `_ovkey_`_o'' is not a variable, so it is read as a layer inside the"
-                    display as text "    geography file, and a GeoJSON file has no second layer.  A variable"
-                    display as text "    in overlays() works with GeoJSON: its groups are outlined."
+                    display as text "    `_ovkey_`_o'' is neither a variable nor a layer in that file."
+                    display as text "    Layers in that file: `_objlist'"
                 }
+                * a layer whose name has capitals is labelled with that name
+                else if "`_hit'" != lower("`_hit'") local _ovlab_`_o' "`_hit' outline"
             }
         }
     }
@@ -1007,8 +1043,6 @@ program define sparkta2_map, rclass
             quietly summarize `_sv' if `touse' `macval(_tcond)', meanonly
             local _lo = r(min)
             local _hi = r(max)
-            mata: st_local("_los", _s2m_num(st_numscalar("r(min)")))
-            mata: st_local("_his", _s2m_num(st_numscalar("r(max)")))
             * If the variable has no observed range (all-missing on `touse'),
             * skip the slider rather than emit Stata's `.' as bare JSON (which
             * would cause the JS parser to bail and the map to render blank).
@@ -1016,6 +1050,8 @@ program define sparkta2_map, rclass
                 display as txt "sparkta2: sliders(`_sv') has no observed range -- skipped"
                 continue
             }
+            mata: st_local("_los", _s2m_num(st_numscalar("r(min)")))
+            mata: st_local("_his", _s2m_num(st_numscalar("r(max)")))
             if `_scount' > 0 file write `rfh' ","
             local ++_scount
             local _lbl : variable label `_sv'
@@ -1194,6 +1230,71 @@ string scalar _s2m_num(real scalar x)
 void _s2m_numl(string scalar mac, string scalar var, real scalar i)
 {
     st_local(mac, _s2m_num(_st_data(i, st_varindex(var))))
+}
+// Names of the objects (layers) in a TopoJSON file, into caller locals
+// pfx1, pfx2, ..., with their number in _nobj and the list in _objlist.
+// Only the quotes at the first two nesting levels are visited, so a large
+// file is read quickly.  _nobj is 0 if the file has no such list.
+void _s2m_objects(string scalar path, string scalar pfx)
+{
+    real scalar   fh, p, q0, d0, i, n, len, chunk
+    real rowvector a, q, d, at
+    string scalar S, s, top, list
+    string matrix b
+
+    st_local("_nobj", "0")
+    st_local("_objlist", "")
+    fh = _fopen(path, "r")
+    if (fh < 0) return
+    S = ""
+    while ((b = fread(fh, 10000000)) != J(0, 0, "")) S = S + b
+    fclose(fh)
+    // blank out escaped backslashes and quotes, keeping every position
+    S = subinstr(S, char(92) + char(92), "__")
+    S = subinstr(S, char(92) + char(34), "__")
+    len = strlen(S)
+    chunk = 1000000
+    q0 = d0 = n = 0
+    top = list = ""
+    for (p = 1; p <= len; p = p + chunk) {
+        a = ascii(substr(S, p, chunk))
+        // q: 1 inside a string (from its opening quote on); d: nesting depth
+        q = mod(runningsum(a :== 34) :+ q0, 2)
+        d = runningsum(((a :== 123) + (a :== 91) - (a :== 125) - (a :== 93)) :* (q :== 0)) :+ d0
+        at = select(1..cols(a), (a :== 34) :& (q :== 1) :& (d :<= 2))
+        for (i = 1; i <= cols(at); i++) {
+            s = substr(S, p + at[i], 1000)
+            s = substr(s, 1, strpos(s, char(34)) - 1)
+            if (d[at[i]] == 1) {
+                if (n) i = cols(at)
+                top = s
+            }
+            else if (top == "objects") {
+                n++
+                st_local(pfx + strofreal(n), s)
+                list = list + (n > 1 ? ", " : "") + s
+            }
+        }
+        if (n & top != "objects") break
+        q0 = q[cols(q)]
+        d0 = d[cols(d)]
+    }
+    st_local("_nobj", strofreal(n))
+    st_local("_objlist", list)
+}
+// The object that a layer name selects, as the map engine reads it: the same
+// name, then its lowercase form, then the first that differs only in case.
+string scalar _s2m_objmatch(string scalar want, string scalar pfx)
+{
+    real scalar      i, n
+    string colvector o
+    n = strtoreal(st_local("_nobj"))
+    o = J(n, 1, "")
+    for (i = 1; i <= n; i++) o[i] = st_local(pfx + strofreal(i))
+    if (anyof(o, want)) return(want)
+    if (anyof(o, strlower(want))) return(strlower(want))
+    o = select(o, strlower(o) :== strlower(want))
+    return(rows(o) ? o[1] : "")
 }
 // Distinct non-empty values of a string variable over the rows where
 // sel is nonzero, sorted, into caller locals pfx1, pfx2, ... and pfxn.

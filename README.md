@@ -19,7 +19,7 @@ Map design borrows from Mike Bostock's Observable notebooks ([d3/bivariate-choro
 
 ## Status
 
-Current version: **v0.8.16** (2026-12-25). Live demo gallery: https://ericabooth.github.io/Sparkta2_Example_Site/
+Current version: **v0.8.17** (2026-12-25). Live demo gallery: https://ericabooth.github.io/Sparkta2_Example_Site/
 
 Jump to [Install](#install), [Quick start](#quick-start), or the [Version history](#version-history) table at the end of this page. If you are upgrading from before v0.8.11, note that pages and charts now use a neutral look by default; see [Colors](#colors).
 
@@ -264,7 +264,7 @@ If your panhandle top is not flat, or is tilted differently from what's shown he
 1. **`geo()` value.** `geo(texas)` and other Texas files (`texas_districts`, or any name starting `texas_` or `tx_`) pick `albers_tx`; `geo(us)` picks `albers_usa`; any other geography picks an Albers projection centered on its own features (`albers_usa` in versions before v0.8.13).
 2. **`layer()` value.** `layer(states|nation)` overrides the geo default and forces `albers_usa`, so `geo(texas) layer(states)` is using the composite, not the Texas-tuned preset.
 3. **Explicit `projection() / rotate() / parallels() / center()`** you've passed. These take precedence over the preset defaults.
-4. **Installed version.** Versions before v0.6.1 used `albers_usa` for every map, and v0.6.1 to v0.7.7 used `albers_tx` with `rotate(99) parallels(27.5 35.5)`. Every sparkta2 map call prints a line like `[sparkta2 v0.8.16]` in the Stata Results window; that is the running version.
+4. **Installed version.** Versions before v0.6.1 used `albers_usa` for every map, and v0.6.1 to v0.7.7 used `albers_tx` with `rotate(99) parallels(27.5 35.5)`. Every sparkta2 map call prints a line like `[sparkta2 v0.8.17]` in the Stata Results window; that is the running version.
 
 ## More examples
 
@@ -403,7 +403,7 @@ Each part below describes one feature. `help sparkta2` lists every option, and t
 The bundled D3 chart engine (`sparkta2_chart_engine.js`, called by `sparkta2_chart.ado`) draws five chart types:
 
 - `type(donut)`: a ring chart with one slice per row. The center label shows the total. The slices are shares of a total, so the values must be non-negative with a positive sum.
-- `type(bar2)`: vertical or horizontal bars, with an optional `over()` for grouped or `stacked` (plus `normalize`) variants. Negative values are drawn from a zero line, and a diverging `scheme()` such as `rdbu` colors the bars by sign. `directlabels` prints the value on each bar in every layout. The `over()` legend wraps onto extra rows; after six rows it ends with the number of groups left, such as "+4 more".
+- `type(bar2)`: vertical or horizontal bars, with an optional `over()` for grouped or `stacked` (plus `normalize`) variants. Negative values are drawn from a zero line; in a stack, positive values go up (or right) and negative values down (or left). With `normalize`, each value is a share of the sum of the absolute values in its stack. Without `over()`, a diverging `scheme()` such as `rdbu` colors the bars by sign. `directlabels` prints the value on each bar in every layout. The `over()` legend wraps onto extra rows; after six rows it ends with the number of groups left, such as "+4 more".
 - `type(line2)`: one line per level of `over()`, with `y x` input and a smoothed (monotone) curve. The vertical axis includes zero, and a zero line is drawn when the values have both signs. `xlabel()` titles the horizontal axis and `ylabel()` the vertical axis. Years on an axis are shown without a thousands separator.
 - `type(divbar)`: a Pew-style diverging stacked bar for Likert and other survey items. The bars are horizontal, long item text wraps in the left margin, a zero line marks the center, percentages are printed inside the segments, a net favorability column stands on the right, and there is no bottom axis by default. The input is long: `name(item) level(response) <share>`, with `levelorder()` to fix the order of the responses.
 - `type(barrace)`: an animated bar chart race over `time()`, with a play, pause, and replay button.
@@ -442,7 +442,7 @@ sparkta2 poverty_rate, id(fips) name(county) type(choropleth) ///
     overlays(region_n states) maplabels export(overlay.html) offline
 ```
 
-Each token becomes a checkbox in the **Layers** section of the controls panel. A token that names a TopoJSON *object* (`states`, `nation`, or any object in a custom file) draws that object's boundaries above the data layer. A token that names a *variable in your data* dissolves the focused features by the variable's value in the browser (`topojson.merge`) and draws the outline of each group with the group name at its centroid. This works like a dissolve in QGIS, without an extra shapefile or GIS software. The checkbox label is the variable label. A variable that is filled in for only a few features outlines just those features, which marks a set of key counties, for example.
+Each token becomes a checkbox in the **Layers** section of the controls panel. A token that names a TopoJSON *object* (`states`, `nation`, or any object in a custom file) draws that object's boundaries above the data layer. Upper and lower case do not matter unless two objects differ only in case. A token that is neither a variable nor an object in the file prints a note. A token that names a *variable in your data* dissolves the focused features by the variable's value in the browser (`topojson.merge`) and draws the outline of each group with the group name at its centroid. This works like a dissolve in QGIS, without an extra shapefile or GIS software. The checkbox label is the variable label. A variable that is filled in for only a few features outlines just those features, which marks a set of key counties, for example.
 
 `overlaycolors()`, `overlaywidths()`, and `overlaydash(solid|dashed|dotted)` take one value for all overlays or one per `overlays()` token, in order. Line widths and dash patterns keep their on-screen size while you zoom, and group labels take the color of their overlay.
 
@@ -485,7 +485,7 @@ For chart types passed to sparkta, `dashtab()` stops with an error, because spar
 
 ### Long category labels: `wraplabel()` and `gutterwidth()`
 
-`wraplabel(auto | on | off)` sets how category names are shown on horizontal `bar2` charts and on `divbar`; `wrap` and `truncate` are synonyms for `on` and `off`. `auto` (the default for `bar2`) wraps the names when the longest has more than about 28 characters, `on` (the default for `divbar`) always wraps, and `off` keeps each name on one line and ends a long one with an ellipsis. `gutterwidth(#)` sets the width of the left margin in pixels. On a `bar2` chart with `over()`, names stay on one line, so widen the margin with `gutterwidth()` if they are long.
+`wraplabel(auto | on | off)` sets how category names are shown on horizontal `bar2` charts and on `divbar`; `wrap` and `truncate` are synonyms for `on` and `off`. `auto` (the default for `bar2`) wraps the names when the longest has more than about 28 characters, `on` (the default for `divbar`) always wraps, and `off` keeps each name on one line and ends a long one with an ellipsis. `gutterwidth(#)` sets the width of the left margin in pixels. All three work with and without `over()`.
 
 ### Pages inside other pages: iframe height
 
@@ -570,6 +570,7 @@ Maps and native charts:
 
 | Version | Date | Added or changed |
 |---|---|---|
+| 0.8.17 | 2026-12-25 | `bar2` with `stacked` draws negative values below (or left of) a zero line, and `wraplabel()` also works with `over()`. `layer()`, `dashtablayer()`, and `overlays()` accept object names with capital letters, and a name that the map file does not have prints a note. `sliders()` skips a variable with no values. `zoomto()` places the chosen features beside the legend, and saved PNG and SVG maps keep the border and label styles. |
 | 0.8.16 | 2026-12-25 | `filters()`, `sliders()`, and `search` redraw the marks on `type(points)` and `type(hexbin)` maps. A diverging bar chart with an even number of levels splits between the two middle ones, `centerlevel()` ignores case, and segment labels turn dark on pale colors. |
 | 0.8.15 | 2026-12-24 | `over()`, `name()`, `cutout()`, and the other sparkta options also work with `export()`. The bivariate legend now places its nine colors as the map does and wraps long axis labels, and the `line2` hover names each value by its own axis. |
 | 0.8.14 | 2026-11-14 | Missing map values now draw grey as no data and are left out of the class breaks and the hexagons, so legend cutpoints can differ from earlier versions when the data have missing values. |

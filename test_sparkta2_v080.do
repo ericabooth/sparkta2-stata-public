@@ -348,9 +348,77 @@ quietly checksum "`out'/space output/out with space.html"
 assert r(filelen) > 800000
 
 *-----------------------------------------------------------------------------
+* 11. v0.8.17: object names with capital letters, the note for a name the map
+*     file does not have, sliders() with no values, stacked negative bars.
+*     The engine picks the object; here the page must carry the name as typed.
+*-----------------------------------------------------------------------------
+capture mkdir "`out'/caps assets"
+findfile texas_counties.topojson
+local _src "`r(fn)'"
+local _dst "`out'/caps assets/capstest_counties.topojson"
+python:
+import json
+from sfi import Macro
+t = json.load(open(Macro.getLocal("_src")))
+o = t.pop("objects")
+t["title"] = 'a "quoted" name \\\\ and { [ "objects": '
+t["objects"] = {"gadm41_TEX_2": o["counties"], "gadm41_TEX_1": o["states"]}
+json.dump(t, open(Macro.getLocal("_dst"), "w"))
+end
+adopath ++ "`out'/caps assets"
+use `counties', clear
+generate allmiss = .
+generate byte half = fips >= 48250
+local q = char(34)
+
+tempfile notes
+quietly log using "`notes'", text replace name(s2notes)
+sparkta2 poverty_rate, id(fips) type(choropleth) geo(capstest)        ///
+    layer(gadm41_TEX_2) overlays(gadm41_TEX_1) sliders(allmiss)       ///
+    export("`out'/v0817_11a.html") offline noopen
+quietly log close s2notes
+assert strpos(fileread("`notes'"), "sparkta2 note") == 0
+assert strpos(fileread("`notes'"), "sliders(allmiss) has no observed range") > 0
+assert strpos(fileread("`out'/v0817_11a.html"), "`q'layer`q':`q'gadm41_TEX_2`q'") > 0
+assert strpos(fileread("`out'/v0817_11a.html"), "`q'key`q':`q'gadm41_TEX_1`q'") > 0
+assert strpos(fileread("`out'/v0817_11a.html"), "`q'sliders`q':[]") > 0
+
+quietly log using "`notes'", text replace name(s2notes)
+sparkta2 poverty_rate, id(fips) type(choropleth) geo(capstest)        ///
+    dashtab(half) dashtablayer(gadm41_TEX_2|GADM41_tex_2)             ///
+    overlays(regon GADM41_TEX_1) export("`out'/v0817_11b.html") offline noopen
+quietly log close s2notes
+assert strpos(fileread("`notes'"), "note: overlays(regon)") > 0
+assert strpos(fileread("`notes'"), "note: overlays(GADM41") == 0
+assert strpos(fileread("`notes'"), "note: layer(") == 0
+assert strpos(fileread("`out'/v0817_11b.html"), "`q'layer`q':`q'GADM41_tex_2`q'") > 0
+
+quietly log using "`notes'", text replace name(s2notes)
+sparkta2 poverty_rate, id(fips) type(choropleth) layer(countys)       ///
+    overlays(STATES) export("`out'/v0817_11c.html") offline noopen
+quietly log close s2notes
+assert strpos(fileread("`notes'"), "note: layer(countys)") > 0
+assert strpos(fileread("`notes'"), "note: overlays(") == 0
+adopath - "`out'/caps assets"
+
+clear
+input str1 cat str3 grp double val
+"A" "one" 10
+"A" "two" -6
+"B" "one" -3
+"B" "two" 5
+end
+foreach o in "" horizontal {
+    sparkta2 val, name(cat) over(grp) type(bar2) stacked `o' directlabels ///
+        export("`out'/v0817_11d`o'.html") offline noopen
+    assert strpos(fileread("`out'/v0817_11d`o'.html"), "stackOffsetDiverging)") > 0
+}
+display "V0817 CHECKS OK"
+
+*-----------------------------------------------------------------------------
 * Payload sanity: every output contains the tabs payload and bootstrap
 *-----------------------------------------------------------------------------
-foreach f in v080_01_plain v080_02_overlays v080_03_dashtab v080_04_multigeo v080_05_raster v081_09_jenks {
+foreach f in v080_01_plain v080_02_overlays v080_03_dashtab v080_04_multigeo v080_05_raster v081_09_jenks v0817_11a v0817_11b {
     quietly checksum "`out'/`f'.html"
     assert r(filelen) > 300000
 }

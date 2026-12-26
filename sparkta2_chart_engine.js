@@ -1,4 +1,4 @@
-/* sparkta2-engine 0.8.16 -- sparkta2_findfile reads this line; it must match the ado version */
+/* sparkta2-engine 0.8.17 -- sparkta2_findfile reads this line; it must match the ado version */
 /* sparkta2_chart_engine.js -- D3 v7 engine for native (non-map) sparkta2 chart types.
    Builds on:
      https://observablehq.com/@d3/bar-chart-race
@@ -623,7 +623,7 @@
       //   meta.labelwrap = "auto" (default) | "on" | "off"
       //   meta.labelwidth = explicit left-margin px (0 = use defaults)
       // "auto" keeps the character-count heuristic: wrap iff the longest
-      // label exceeds ~28 chars on a horizontal single-series bar.
+      // label exceeds ~28 chars on a horizontal bar, with or without over().
       // "on" / "off" force the behaviour; "off" truncates with an ellipsis
       // when a label would overflow the gutter.
       var maxLabelLen = cats.reduce(function (m, c) {
@@ -631,9 +631,9 @@
       }, 0);
       var lwMode = (meta.labelwrap || "auto").toLowerCase();
       var useWrappedLabels;
-      if      (lwMode === "on")  useWrappedLabels = horiz && !hasOver;
+      if      (lwMode === "on")  useWrappedLabels = horiz;
       else if (lwMode === "off") useWrappedLabels = false;
-      else                        useWrappedLabels = horiz && !hasOver && maxLabelLen > 28;
+      else                        useWrappedLabels = horiz && maxLabelLen > 28;
       var lwOverride = +meta.labelwidth || 0;
       var leftMargin;
       if (lwOverride > 0) leftMargin = lwOverride;
@@ -702,6 +702,29 @@
         }
         return ax;
       }
+      // Category names in the left margin of a horizontal bar chart.
+      function categoryLabels(scale) {
+        if (!useWrappedLabels && lwMode !== "off") {
+          g.append("g").attr("class", "axis").call(d3.axisLeft(scale));
+          return;
+        }
+        // Hand-render the names instead of using d3.axisLeft: wrapped to
+        // several lines, or with labelwrap(off) on one line that ends in an
+        // ellipsis if it exceeds the gutter.
+        var lbls = g.append("g").attr("class", "item-labels");
+        cats.forEach(function (c) {
+          var t = lbls.append("text")
+            .attr("class", "item-label")
+            .attr("x", -10).attr("y", scale(c) + scale.bandwidth() / 2)
+            .attr("text-anchor", "end");
+          if (useWrappedLabels) {
+            t.attr("dominant-baseline", "middle");
+            wrapText(t, c, margin.left - 20);
+          } else {
+            truncateText(t, c, margin.left - 20);
+          }
+        });
+      }
 
       if (!hasOver) {
         // Simple single-series bar
@@ -730,35 +753,7 @@
           var yScale = d3.scaleBand().domain(cats).range([0, ih]).padding(0.18);
           // leave room left of the longest negative bar for its value label
           scaleVal.range([hasNeg && meta.directlabels ? 44 : 0, iw]);
-          if (useWrappedLabels) {
-            // Hand-render wrapped labels instead of using d3.axisLeft, so
-            // long survey-item names wrap to 2-3 lines and stay readable.
-            var lbls = g.append("g").attr("class", "item-labels");
-            cats.forEach(function (c) {
-              var y = yScale(c) + yScale.bandwidth() / 2;
-              var t = lbls.append("text")
-                .attr("class", "item-label")
-                .attr("x", -10).attr("y", y)
-                .attr("text-anchor", "end")
-                .attr("dominant-baseline", "middle");
-              wrapText(t, c, margin.left - 20);
-            });
-          } else if (lwMode === "off") {
-            // labelwrap(off): hand-render single-line labels with ellipsis
-            // truncation if a label exceeds the gutter.
-            var lblsT = g.append("g").attr("class", "item-labels");
-            cats.forEach(function (c) {
-              var y = yScale(c) + yScale.bandwidth() / 2;
-              var t = lblsT.append("text")
-                .attr("class", "item-label")
-                .attr("x", -10).attr("y", y)
-                .attr("text-anchor", "end");
-              truncateText(t, c, margin.left - 20);
-            });
-          } else {
-            g.append("g").attr("class", "axis")
-              .call(d3.axisLeft(yScale));
-          }
+          categoryLabels(yScale);
           g.append("g").attr("class", "axis")
             .attr("transform", "translate(0," + ih + ")")
             .call(d3.axisBottom(scaleVal).ticks(6));
@@ -839,19 +834,31 @@
 
         if (normalize) {
           wide.forEach(function (row) {
-            var s = d3.sum(groups, function (gN) { return +row[gN]; });
+            // absolute values, so a stack with both signs has a total length of 100
+            var s = d3.sum(groups, function (gN) { return Math.abs(+row[gN]); });
             if (s > 0) groups.forEach(function (gN) { row[gN] = row[gN] / s * 100; });
           });
         }
 
         if (stacked) {
           var stack = d3.stack().keys(groups);
+          // With negative values, positives stack up (or right) and negatives
+          // down (or left) from a zero line, and the axis covers both.
+          var stackNeg = wide.some(function (row) {
+            return groups.some(function (gN) { return +row[gN] < 0; });
+          });
+          if (stackNeg) stack.offset(d3.stackOffsetDiverging);
           var series = stack(wide);
+          var minV = 0;
           var maxV = normalize ? 100 : d3.max(series[series.length - 1], function (d) { return d[1]; });
+          if (stackNeg) {
+            minV = d3.min(series, function (s) { return d3.min(s, function (d) { return d[0]; }); });
+            maxV = d3.max(series, function (s) { return d3.max(s, function (d) { return d[1]; }); });
+          }
           if (horiz) {
             var yScale2 = d3.scaleBand().domain(cats).range([0, ih]).padding(0.18);
-            var xScale2 = d3.scaleLinear().domain([0, maxV]).nice().range([0, iw]);
-            g.append("g").attr("class", "axis").call(d3.axisLeft(yScale2));
+            var xScale2 = d3.scaleLinear().domain([minV, maxV]).nice().range([0, iw]);
+            categoryLabels(yScale2);
             g.append("g").attr("class", "axis").attr("transform", "translate(0," + ih + ")")
               .call(d3.axisBottom(xScale2).ticks(6).tickFormat(normalize ? function (d) { return d + "%"; } : null));
             var grp = g.selectAll("g.series").data(series).enter().append("g")
@@ -862,6 +869,12 @@
                 .attr("height", yScale2.bandwidth())
                 .attr("x", function (d) { return xScale2(d[0]); })
                 .attr("width", function (d) { return xScale2(d[1]) - xScale2(d[0]); });
+            if (stackNeg) {
+              zeroPos = xScale2(0);
+              g.append("line").attr("class", "zero-line")
+                .attr("x1", zeroPos).attr("x2", zeroPos).attr("y1", 0).attr("y2", ih)
+                .attr("stroke", "#64748b").attr("stroke-width", 1);
+            }
             if (meta.directlabels) {
               series.forEach(function (s) {
                 s.forEach(function (v) {
@@ -883,7 +896,7 @@
             }).on("mouseleave", hideTip);
           } else {
             var xScale3 = d3.scaleBand().domain(cats).range([0, iw]).padding(0.18);
-            var yScale3 = d3.scaleLinear().domain([0, maxV]).nice().range([ih, 0]);
+            var yScale3 = d3.scaleLinear().domain([minV, maxV]).nice().range([ih, 0]);
             g.append("g").attr("class", "axis").attr("transform", "translate(0," + ih + ")")
               .call(catAxis(xScale3))
               .selectAll("text").attr("transform", "rotate(-20)").attr("text-anchor", "end");
@@ -897,6 +910,12 @@
                 .attr("width", xScale3.bandwidth())
                 .attr("y", function (d) { return yScale3(d[1]); })
                 .attr("height", function (d) { return yScale3(d[0]) - yScale3(d[1]); });
+            if (stackNeg) {
+              zeroPos = yScale3(0);
+              g.append("line").attr("class", "zero-line")
+                .attr("x1", 0).attr("x2", iw).attr("y1", zeroPos).attr("y2", zeroPos)
+                .attr("stroke", "#64748b").attr("stroke-width", 1);
+            }
             if (meta.directlabels) {
               series.forEach(function (s) {
                 s.forEach(function (v) {
@@ -929,7 +948,7 @@
             var x1 = d3.scaleLinear().domain([minV2, maxV2]).nice().range([0, iw]);
             var gx0 = x1(0);
             zeroPos = gx0;
-            g.append("g").attr("class", "axis").call(d3.axisLeft(y0));
+            categoryLabels(y0);
             g.append("g").attr("class", "axis").attr("transform", "translate(0," + ih + ")")
               .call(d3.axisBottom(x1).ticks(6));
             entered = g.selectAll("rect.bar").data(data).enter().append("rect")
