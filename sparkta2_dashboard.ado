@@ -79,7 +79,7 @@ program define sparkta2_dashboard, rclass
         display as error `"sparkta2_dashboard: files() lists `macval(_file`_self')', which is also export(); give the dashboard another name"'
         exit 602
     }
-    sparkta2_checkexport, export(`"`macval(export)'"')
+    sparkta2_checkexport, export(`"`macval(export)'"') reads(`macval(_reads)')
     forvalues _i = 1/`_nfiles' {
         if `_miss`_i'' {
             display as text `"  (note: `macval(_file`_i')' was not found; its src is written as given, relative to the dashboard)"'
@@ -349,6 +349,7 @@ void _s2d_srcs(real scalar n)
     dseg = cols(eseg) > 1 ? eseg[1..cols(eseg) - 1] : J(1, 0, "")
 
     st_local("_self", "0")
+    st_local("_reads", "")
     for (i = 1; i <= n; i++) {
         f = _s2d_tilde(st_local("_file" + strofreal(i)), home)
         st_local("_miss" + strofreal(i), "0")
@@ -363,6 +364,7 @@ void _s2d_srcs(real scalar n)
         if (strlower(froot + invtokens(fseg, "/")) == strlower(droot + invtokens(eseg, "/"))) {
             st_local("_self", strofreal(i))
         }
+        if (fileexists(abs)) st_local("_reads", st_local("_reads") + " " + char(96) + char(34) + abs + char(34) + char(39))
         st_local("_base" + strofreal(i), _s2d_html(cols(fseg) ? fseg[cols(fseg)] : f))
         same = win ? (strlower(froot) == strlower(droot)) : (froot == droot)
         if (!same) {
