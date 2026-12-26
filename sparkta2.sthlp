@@ -14,7 +14,7 @@ sparkta.
 {title:Description}
 
 {pstd}
-{cmd:sparkta2} is a thin dispatcher around three engines:
+{cmd:sparkta2} is a thin dispatcher around these engines:
 
 {phang2}o  A bundled D3 v7 {bf:map engine} that handles {cmd:type(bivariate)},
 {cmd:type(choropleth)}, {cmd:type(hexbin)}, and {cmd:type(points)}.{p_end}
@@ -334,9 +334,9 @@ Stata option. The table below maps the option to the in-browser behavior.
 {title:Data prep: getting your data into the right shape}
 
 {pstd}
-{bf:Three columns are always required:} an {cmd:id} (county FIPS, ZIP, state
-FIPS, …), at least one numeric measure to color by, and, if you want
-readable hover text, a {cmd:name} variable.  Beyond that, prep needs differ
+{bf:Every map needs} an {cmd:id} (county FIPS, ZIP, state
+FIPS, …) and at least one numeric measure to color by.  Add a {cmd:name}
+variable for readable hover text.  Beyond that, prep needs differ
 by map type:
 
 {phang}
@@ -360,7 +360,7 @@ geography (county outline shows beneath the points).
 
 {phang}
 {bf:hexbin}{break}
-There are two modes. If you pass {cmd:lat()} and {cmd:lon()}, each row is one point
+If you pass {cmd:lat()} and {cmd:lon()}, each row is one point
 and the hex aggregation runs over the lat/lon set (useful for ZIP-level
 or school-level points).  If you don't pass lat/lon, the engine falls back to
 the feature centroids of {cmd:layer()} and aggregates the value bound to
@@ -370,7 +370,7 @@ the hexagons.
 
 {phang}
 {bf:Categorical filters and labelled numerics}{break}
-{cmd:filters(varlist)} accepts two shapes: a string variable, or a
+{cmd:filters(varlist)} accepts a string variable or a
 numeric variable with a value label.  Pass {cmd:label define} +
 {cmd:label values} on your numeric region/category codes BEFORE calling
 sparkta2; the dropdown shows the value label, not the raw number.
@@ -408,11 +408,11 @@ degrees-minutes).
 {pstd}
 {cmd:sparkta2} ships Texas-centric assets, but the engine itself is
 geography-agnostic.  To map something other than Texas counties, use one of
-the two approaches below.
+the approaches below.
 
 {phang}
 {bf:Reuse the bundled topojson at a different layer.}{break}
-{cmd:texas_counties.topojson} actually contains three layers: {bf:counties}
+{cmd:texas_counties.topojson} contains these layers: {bf:counties}
 (254 TX, 5-digit FIPS), {bf:states} (56 features: the 50 states, DC, and
 five territories; 2-digit FIPS), and {bf:nation} (one US outline). To draw
 an all-US state choropleth, supply 2-digit state FIPS in {cmd:id()} and pass
@@ -1066,7 +1066,7 @@ real corner cases exist: short labels you want stacked anyway ({cmd:wraplabel(on
 very long labels you want cleanly truncated for grid embeds
 ({cmd:wraplabel(off)}); narrow charts in a 2x2 panel ({cmd:gutterwidth(220)}).{p_end}
 
-{phang}{bf:All four modes on the same 9-item Likert data:}{p_end}
+{phang}{bf:Each setting on the same 9-item Likert data:}{p_end}
 
 {phang}{cmd}* % Agree by item, from the long Likert data of example 9i{p_end}
 {phang}{cmd}gen byte _pos = inlist(response, "Agree", "Strongly agree"){p_end}
@@ -1112,7 +1112,7 @@ very long labels you want cleanly truncated for grid embeds
 
 {phang}{it:Comptroller-region outlines dissolved client-side from the}{cmd: region} {it:variable, a}{cmd: states} {it:boundary mesh, and county name labels, each toggleable from its own checkbox in the Layers section.}{p_end}
 
-{phang}{cmd}sparkta2 poverty_rate, id(fips) type(choropleth)               ///{p_end}
+{phang}{cmd}sparkta2 poverty_rate, id(fips) name(county) type(choropleth)  ///{p_end}
 {phang}{cmd}    overlays(region_n states) maplabels labelsize(7)           ///{p_end}
 {phang}{cmd}    export(overlay.html) offline{p_end}
 
@@ -1131,7 +1131,7 @@ very long labels you want cleanly truncated for grid embeds
 
 {phang}{cmd}* level 1 = county values; level 2 = the region MEANS repeated{p_end}
 {phang}{cmd}* across each region's counties (same ids, coarser signal){p_end}
-{phang}{cmd}collapse (mean) pov_reg = poverty_rate, by(region_n) {it:...then merge + stack long}{p_end}
+{phang}{cmd}* (build this file first with collapse (mean), by(region_n), then merge and append){p_end}
 {phang}{cmd}generate str28 keystudy = ""{p_end}
 {phang}{cmd}replace keystudy = "Key study counties" if inlist(fips, 48201, 48113, 48439){p_end}
 {phang}{cmd}sparkta2 poverty_rate uninsured_rate, id(fips) name(county)    ///{p_end}

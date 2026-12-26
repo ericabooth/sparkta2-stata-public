@@ -2,7 +2,7 @@
 
 **Interactive D3 maps + native non-map chart types from Stata, with chart pass-through to `sparkta` for anything else.**
 
-`sparkta2` is a thin Stata dispatcher around three engines:
+`sparkta2` is a thin Stata dispatcher around these engines:
 
 - A bundled **D3 v7 map engine** for `type(bivariate | choropleth | hexbin | points)`.
 - A bundled **D3 v7 chart engine** for `type(donut | bar2 | line2 | divbar | barrace)`.
@@ -23,7 +23,7 @@ Current version: **v0.8.17** (2026-12-25). Live demo gallery: https://ericabooth
 
 Jump to [Install](#install), [Quick start](#quick-start), or the [Version history](#version-history) table at the end of this page. If you are upgrading from before v0.8.11, note that pages and charts now use a neutral look by default; see [Colors](#colors).
 
-Two bundled Texas geographies: 254 counties (with the 50 US states, DC, five territories, and a national outline as backdrop layers) and 1,016 NCES EDGE SY2024-25 school districts. The engine also accepts any TopoJSON or GeoJSON FeatureCollection you drop next to the ado files.
+Bundled Texas geographies: 254 counties (with the 50 US states, DC, five territories, and a national outline as backdrop layers) and 1,016 NCES EDGE SY2024-25 school districts. The engine also accepts any TopoJSON or GeoJSON FeatureCollection you drop next to the ado files.
 
 
 ## Install
@@ -118,7 +118,7 @@ Every default is neutral. Pages use neutral ink, link, and background colors and
 | Text input "Filter by name…" | `search` | Typing dims counties whose `name()` doesn't contain the substring (case-insensitive). |
 | Map shows the data of a chosen set only | `counties(fips_list)` **or** `[if] [in]` | The data of excluded counties are not embedded; their shapes are drawn in light grey. Add `zoomto()` to fill the view with the chosen set. |
 | Map auto-zooms to a region on load | `zoomto(fips_list)` | Auto-fits the projection to the bounding box of the listed features. |
-| Drag to pan, wheel to zoom, click-a-county zooms in (choropleth and bivariate maps), dblclick resets | *default (no `nozoom`)* | All four are wired up; a "Reset zoom" button also appears in the controls panel. |
+| Drag to pan, wheel to zoom, click-a-county zooms in (choropleth and bivariate maps), dblclick resets | *default (no `nozoom`)* | On by default; a "Reset zoom" button also appears in the controls panel. |
 | All zoom/pan disabled | `nozoom` | Useful for static slide exports. |
 | "Swap axes (X ⇄ Y)" button | `swapbutton` | Flips X and Y in the bivariate / diff / ratio palettes. |
 | Export menu (PNG, SVG, print to PDF) | `download` | The PNG is drawn at 2x and includes every panel in multiples mode. |
@@ -133,7 +133,7 @@ Every default is neutral. Pages use neutral ink, link, and background colors and
 
 ## Data prep: getting your data into the right shape
 
-Three columns are always required: an `id`, at least one numeric measure to color by, and (for readable tooltips) a `name` variable. Beyond that, prep needs differ by map type.
+Every map needs an `id` and at least one numeric measure to color by. Add a `name` variable for readable tooltips. Beyond that, prep needs differ by map type.
 
 ### Choropleth / bivariate (polygon types)
 
@@ -158,7 +158,7 @@ Two modes:
 
 ### Categorical filters and labelled numerics
 
-`filters(varlist)` accepts two shapes: a string variable, or a numeric variable with a value label. Apply `label define` + `label values` to your category codes BEFORE calling sparkta2; the dropdown displays the value label, not the raw number. Unlabelled numerics show as raw integers.
+`filters(varlist)` accepts a string variable or a numeric variable with a value label. Apply `label define` + `label values` to your category codes BEFORE calling sparkta2; the dropdown displays the value label, not the raw number. Unlabelled numerics show as raw integers.
 
 ### Sliders
 
@@ -183,7 +183,7 @@ summarize lat lon                // decimal degrees, not radians
 
 ### 1. Use the bundled topojson at a different layer
 
-`texas_counties.topojson` actually contains three layers:
+`texas_counties.topojson` contains these layers:
 
 | `layer()` | Features | Id format | `idwidth()` |
 |---|---|---|---|
@@ -401,7 +401,7 @@ Each part below describes one feature. `help sparkta2` lists every option, and t
 
 ### Native chart types
 
-The bundled D3 chart engine (`sparkta2_chart_engine.js`, called by `sparkta2_chart.ado`) draws five chart types:
+The bundled D3 chart engine (`sparkta2_chart_engine.js`, called by `sparkta2_chart.ado`) draws these chart types:
 
 - `type(donut)`: a ring chart with one slice per row. The center label shows the total. The slices are shares of a total, so the values must be non-negative with a positive sum.
 - `type(bar2)`: vertical or horizontal bars, with an optional `over()` for grouped or `stacked` (plus `normalize`) variants. Negative values are drawn from a zero line; in a stack, positive values go up (or right) and negative values down (or left). With `normalize`, each value is a share of the sum of the absolute values in its stack. Without `over()`, a diverging `scheme()` such as `rdbu` colors the bars by sign. `directlabels` prints the value on each bar in every layout. The `over()` legend wraps onto extra rows; after six rows it ends with the number of groups left, such as "+4 more".
@@ -486,7 +486,7 @@ For chart types passed to sparkta, `dashtab()` stops with an error, because spar
 
 ### Long category labels: `wraplabel()` and `gutterwidth()`
 
-`wraplabel(auto | on | off)` sets how category names are shown on horizontal `bar2` charts and on `divbar`; `wrap` and `truncate` are synonyms for `on` and `off`. `auto` (the default for `bar2`) wraps the names when the longest has more than about 28 characters, `on` (the default for `divbar`) always wraps, and `off` keeps each name on one line and ends a long one with an ellipsis. `gutterwidth(#)` sets the width of the left margin in pixels. All three work with and without `over()`.
+`wraplabel(auto | on | off)` sets how category names are shown on horizontal `bar2` charts and on `divbar`; `wrap` and `truncate` are synonyms for `on` and `off`. `auto` (the default for `bar2`) wraps the names when the longest has more than about 28 characters, `on` (the default for `divbar`) always wraps, and `off` keeps each name on one line and ends a long one with an ellipsis. `gutterwidth(#)` sets the width of the left margin in pixels. All three `wraplabel()` settings work with and without `over()`.
 
 ### Pages inside other pages: iframe height
 
