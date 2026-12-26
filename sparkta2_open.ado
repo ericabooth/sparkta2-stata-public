@@ -1,4 +1,4 @@
-*! sparkta2_open v0.3.1  2026-11-09
+*! sparkta2_open v0.3.2  2026-12-27
 *! sparkta2_open: opens a file in the default application on each system
 *
 * A leading ~ is expanded to the home folder first, because the shell does
@@ -12,20 +12,25 @@ program define sparkta2_open
     version 17.0
     syntax , FILE(string)
     local os = lower("`c(os)'")
-    local _tl = substr(`"`file'"', 1, 1) == "~" & inlist(substr(`"`file'"', 2, 1), "", "/", char(92))
+    local _tl = substr(`"`macval(file)'"', 1, 1) == "~" & inlist(substr(`"`macval(file)'"', 2, 1), "", "/", char(92))
     if `_tl' {
         if strpos("`os'", "win") local _home : environment USERPROFILE
         else                     local _home : environment HOME
-        local file `"`_home'`=substr(`"`file'"', 2, .)'"'
+        local file = `"`_home'"' + substr(`"`macval(file)'"', 2, .)
+    }
+    * the Mac and Linux shells read a dollar sign and a backtick in quotes
+    if !strpos("`os'", "win") {
+        local file = subinstr(`"`macval(file)'"', char(36), char(92) + char(36), .)
+        local file = subinstr(`"`macval(file)'"', char(96), char(92) + char(96), .)
     }
     if strpos("`os'", "win") {
         local _wf : subinstr local file "/" "\", all
-        shell start "" "`_wf'"
+        shell start "" "`macval(_wf)'"
     }
     else if strpos("`os'", "mac") | strpos(lower(c(machine_type)), "mac") {
-        shell open "`file'"
+        shell open "`macval(file)'"
     }
     else {
-        shell xdg-open "`file'" &
+        shell xdg-open "`macval(file)'" &
     }
 end

@@ -72,7 +72,7 @@ program define sparkta2_chart_writehtml
     }
 
     tempname fh
-    quietly file open `fh' using `"`export'"', write text replace
+    quietly file open `fh' using `"`macval(export)'"', write text replace
 
     file write `fh' `"<!DOCTYPE html>"' _n
     file write `fh' `"<html lang="en"><head>"' _n
@@ -175,12 +175,12 @@ program define sparkta2_chart_writehtml
     file write `fh' `"</style>"' _n
 
     if `isoffline' {
-        sparkta2_embedjs, fh(`fh') path("`d3path'")  outpath(`"`export'"')
-        sparkta2_embedjs, fh(`fh') path("`engpath'") outpath(`"`export'"')
+        sparkta2_embedjs, fh(`fh') path("`d3path'")  outpath(`"`macval(export)'"')
+        sparkta2_embedjs, fh(`fh') path("`engpath'") outpath(`"`macval(export)'"')
     }
     else {
         file write `fh' `"<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>"' _n
-        sparkta2_embedjs, fh(`fh') path("`engpath'") outpath(`"`export'"')
+        sparkta2_embedjs, fh(`fh') path("`engpath'") outpath(`"`macval(export)'"')
     }
 
     file write `fh' `"</head><body>"' _n
@@ -261,10 +261,10 @@ program define sparkta2_chart_writehtml
         file write `fh' `""width":`width',"height":`height'"' _n
         file write `fh' `"},"' _n
         file write `fh' `""tooltipvars":"' _n
-        sparkta2_appendfile, fh(`fh') path("`tipjson'") outpath(`"`export'"')
+        sparkta2_appendfile, fh(`fh') path("`tipjson'") outpath(`"`macval(export)'"')
         file write `fh' `","' _n
         file write `fh' `""data":["' _n
-        sparkta2_appendfile, fh(`fh') path("`_trow`_t''") outpath(`"`export'"')
+        sparkta2_appendfile, fh(`fh') path("`_trow`_t''") outpath(`"`macval(export)'"')
         file write `fh' `"]}}"' _n
     }
     file write `fh' _n `"];"' _n

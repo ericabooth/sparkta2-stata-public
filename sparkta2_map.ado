@@ -1,4 +1,4 @@
-*! sparkta2_map v0.8.17  2026-12-25
+*! sparkta2_map v0.8.18  2026-12-27
 *! sparkta2_map: choropleth, bivariate, hexbin, and point maps for sparkta2
 *
 * Options by group (each one is described in help sparkta2):
@@ -234,7 +234,7 @@ program define sparkta2_map, rclass
             exit 198
         }
         if "`type'" == "bivariate" {
-            display as error "sparkta2: breaks() needs a single measure — not available with type(bivariate).  Use classes() there."
+            display as error "sparkta2: breaks() needs a single measure; not available with type(bivariate).  Use classes() there."
             exit 198
         }
         foreach _b of numlist `breaks' {
@@ -363,7 +363,7 @@ program define sparkta2_map, rclass
         else local title "Choropleth: `xvar'"
     }
 
-    if "`export'" == "" {
+    if `"`macval(export)'"' == "" {
         local export "`c(pwd)'/sparkta2_`type'_`geo'.html"
     }
 
@@ -421,7 +421,7 @@ program define sparkta2_map, rclass
     local _dt_is_str 0
     if "`dashtab'" != "" {
         if `_cty_keep_set' {
-            display as error "sparkta2: counties() cannot be combined with dashtab() — one FIPS list cannot apply across aggregation levels.  Use [if] instead."
+            display as error "sparkta2: counties() cannot be combined with dashtab(); one FIPS list cannot apply across aggregation levels.  Use [if] instead."
             exit 198
         }
         capture confirm string variable `dashtab'
@@ -435,31 +435,20 @@ program define sparkta2_map, rclass
             local _ntabs `_dtval_n'
         }
         else {
-            quietly levelsof `dashtab' if `touse', local(_dtlevels)
-            local _ntabs : word count `_dtlevels'
+            mata: _s2m_nlevels("`dashtab'", "`touse'", "_dtval_", "_dtlab_")
+            local _ntabs `_dtval_n'
         }
         if `_ntabs' < 2 {
-            display as error "sparkta2: dashtab(`dashtab') has only `_ntabs' level on the active sample — need at least 2 tabs"
+            display as error "sparkta2: dashtab(`dashtab') has only `_ntabs' level on the active sample; need at least 2 tabs"
             exit 198
         }
         if `_ntabs' > 10 {
-            display as error "sparkta2: dashtab(`dashtab') has `_ntabs' levels — more than 10 tabs is unusable.  Recode the variable."
+            display as error "sparkta2: dashtab(`dashtab') has `_ntabs' levels; more than 10 tabs is unusable.  Recode the variable."
             exit 198
         }
         if `_dt_is_str' {
             forvalues _k = 1/`_ntabs' {
                 local _dtlab_`_k' `"`macval(_dtval_`_k')'"'
-            }
-        }
-        else {
-            local _k 0
-            foreach _lv of local _dtlevels {
-                local ++_k
-                local _dtval_`_k' `"`_lv'"'
-                if "`_dt_vallab'" != "" {
-                    local _dtlab_`_k' : label `_dt_vallab' `_lv'
-                }
-                else local _dtlab_`_k' "`_lv'"
             }
         }
         * "|" is the tab-list separator downstream — swap it out of labels
@@ -700,11 +689,11 @@ program define sparkta2_map, rclass
         }
         quietly checksum `"`rasterimage'"'
         if r(filelen) > 20000000 {
-            display as error "sparkta2: rasterimage() file is > 20 MB — downscale it first (the image is embedded base64 into the HTML)"
+            display as error "sparkta2: rasterimage() file is > 20 MB; downscale it first (the image is embedded base64 into the HTML)"
             exit 198
         }
         if r(filelen) > 2000000 {
-            display as txt "  sparkta2: note — rasterimage() is `=strofreal(r(filelen)/1048576, "%4.1f")' MB; the HTML grows by ~4/3 of that"
+            display as txt "  sparkta2: note: rasterimage() is `=strofreal(r(filelen)/1048576, "%4.1f")' MB; the HTML grows by ~4/3 of that"
         }
         if `"`rasterlabel'"' == "" {
             local rasterlabel = substr(`"`rasterimage'"', strrpos(`"`rasterimage'"', "/") + 1, .)
@@ -833,17 +822,9 @@ program define sparkta2_map, rclass
                 local _yv .
                 if "`yvar'" != "" local _yv = `yvar'[`_i']
 
-                local _nm "`_fid'"
-                if "`name'" != "" {
-                    capture confirm string variable `name'
-                    if !_rc {
-                        local _nm = `name'[`_i']
-                    }
-                    else {
-                        capture local _nm : display `name'[`_i']
-                    }
-                    if `"`macval(_nm)'"' == "" local _nm "`_fid'"
-                }
+                local _nm ""
+                if "`name'" != "" mata: st_local("_nm", _s2m_text("`name'", `_i'))
+                if `"`macval(_nm)'"' == "" local _nm "`_fid'"
                 mata: st_local("_nm", _s2m_js(st_local("_nm")))
 
                 if `_first' local _first 0
@@ -885,24 +866,7 @@ program define sparkta2_map, rclass
                 }
 
                 foreach _fv of local filt_vars {
-                    local _val ""
-                    capture confirm string variable `_fv'
-                    if !_rc {
-                        local _val = `_fv'[`_i']
-                    }
-                    else {
-                        local _lab : value label `_fv'
-                        local _num = `_fv'[`_i']
-                        if "`_lab'" != "" & !missing(`_num') {
-                            local _val : label `_lab' `_num'
-                        }
-                        else if missing(`_num') {
-                            local _val ""
-                        }
-                        else {
-                            local _val = strofreal(`_num')
-                        }
-                    }
+                    mata: st_local("_val", _s2m_text("`_fv'", `_i'))
                     mata: st_local("_val", _s2m_js(st_local("_val")))
                     file write `rfh' `","f__`_fv'":"`macval(_val)'""'
                 }
@@ -917,24 +881,7 @@ program define sparkta2_map, rclass
                 * v0.8.0 dissolve-by overlay group values (same display logic
                 * as filters: string verbatim, value label when present).
                 foreach _gv of local _ov_gvars {
-                    local _val ""
-                    capture confirm string variable `_gv'
-                    if !_rc {
-                        local _val = `_gv'[`_i']
-                    }
-                    else {
-                        local _lab : value label `_gv'
-                        local _num = `_gv'[`_i']
-                        if "`_lab'" != "" & !missing(`_num') {
-                            local _val : label `_lab' `_num'
-                        }
-                        else if missing(`_num') {
-                            local _val ""
-                        }
-                        else {
-                            local _val = strofreal(`_num')
-                        }
-                    }
+                    mata: st_local("_val", _s2m_text("`_gv'", `_i'))
                     mata: st_local("_val", _s2m_js(st_local("_val")))
                     file write `rfh' `","o__`_gv'":"`macval(_val)'""'
                 }
@@ -972,11 +919,19 @@ program define sparkta2_map, rclass
 
         if `_rows_written' == 0 {
             if `_ntabs' > 1 {
-                display as error `"sparkta2: no rows to plot on dashtab() tab `_t' ("`macval(_dtlab_`_t')'") — check [if]/[in] and `dashtab'"'
+                display as error `"sparkta2: no rows to plot on dashtab() tab `_t' ("`macval(_dtlab_`_t')'"); check [if]/[in] and `dashtab'"'
             }
             else {
                 display as error "sparkta2: no rows to plot (check [if]/[in], counties(), or filter expressions)"
             }
+            exit 459
+        }
+        mata: _s2m_dupid(st_local("rowjson_`_t'"))
+        if `_ndup' {
+            local _onwhere ""
+            if `_ntabs' > 1 local _onwhere `" on dashtab() tab `_t' ("`macval(_dtlab_`_t')'")"'
+            display as error `"sparkta2: id(`id') must name one row per feature; `_ndup' row(s) repeat an id`macval(_onwhere)', the first one `_dupid'"'
+            display as error "  See {bf:help duplicates}, or use collapse to make one row per id."
             exit 459
         }
         local _rows_total = `_rows_total' + `_rows_written'
@@ -1003,34 +958,24 @@ program define sparkta2_map, rclass
             if `"`macval(_lbl)'"' == "" local _lbl "`_fv'"
             mata: st_local("_lbl", _s2m_js(st_local("_lbl")))
             file write `rfh' `"{"var":"`_fv'","label":"`macval(_lbl)'","values":["'
-            * String filters: -levelsof- drops $name text from values, so
-            * their levels are read in Mata.  Numeric filters keep levelsof
-            * (without `clean', so labelled values stay one token each).
+            * The levels are read in Mata: -levelsof- drops $name text from
+            * strings, and the text of a number must equal the text that the
+            * rows above were given (_s2m_text), or no row would match it.
             capture confirm string variable `_fv'
             local _fstr = (_rc == 0)
-            if `_fstr' {
-                tempvar _fsel
-                quietly gen byte `_fsel' = `touse' `macval(_tcond)'
-                mata: _s2m_slevels("`_fv'", "`_fsel'", "_flv_")
-                quietly drop `_fsel'
-                local _nlev `_flv_n'
-            }
-            else {
-                quietly levelsof `_fv' if `touse' `macval(_tcond)', local(_levels)
-                local _nlev : word count `_levels'
-                local _lab : value label `_fv'
-            }
+            tempvar _fsel
+            quietly gen byte `_fsel' = `touse' `macval(_tcond)'
+            if `_fstr' mata: _s2m_slevels("`_fv'", "`_fsel'", "_flv_")
+            else       mata: _s2m_nlevels("`_fv'", "`_fsel'", "_flv_", "_fltxt_")
+            quietly drop `_fsel'
+            local _nlev `_flv_n'
             forvalues _lvi = 1/`_nlev' {
                 if `_lvi' > 1 file write `rfh' ","
                 if `_fstr' {
                     local _disp `"`macval(_flv_`_lvi')'"'
                 }
                 else {
-                    local _lv : word `_lvi' of `_levels'
-                    if "`_lab'" != "" {
-                        local _disp : label `_lab' `_lv'
-                    }
-                    else local _disp "`_lv'"
+                    local _disp `"`macval(_fltxt_`_lvi')'"'
                 }
                 mata: st_local("_disp", _s2m_js(st_local("_disp")))
                 file write `rfh' `""`macval(_disp)'""'
@@ -1119,6 +1064,12 @@ program define sparkta2_map, rclass
         }
     }
 
+    local _reads `""`engpath'" "`d3path'" "`tcpath'" "`hxpath'" `"`rasterimage'"'"'
+    forvalues _t = 1/`_ntabs' {
+        local _reads `"`_reads' "`_ttopo_`_t''""'
+    }
+    sparkta2_checkexport, export(`"`macval(export)'"') reads(`_reads')
+
     sparkta2_writehtml,                                    ///
         engpath("`engpath'")                                ///
         d3path("`d3path'") tcpath("`tcpath'")               ///
@@ -1132,7 +1083,7 @@ program define sparkta2_map, rclass
         tablabels(`"`macval(_tablabels)'"')                 ///
         tabstyle("`dashtabstyle'")                          ///
         islabels(`is_maplabels') labelsize(`labelsize')     ///
-        export(`"`export'"') isoffline(`is_offline')        ///
+        export(`"`macval(export)'"') isoffline(`is_offline')        ///
         type("`type'") scheme("`scheme'")                   ///
         title(`"`macval(title)'"')                          ///
         hexradius(`hexradius') hexstat("`hexstat'")         ///
@@ -1162,20 +1113,20 @@ program define sparkta2_map, rclass
 
     sparkta2_version
     display as text _n "[sparkta2 v`r(version)']  `type' map written:"
-    display as text `"  {browse "`export'":`export'}"'
+    display as text `"  {browse "`macval(export)'":`macval(export)'}"'
     display as text "  Rows: `_rows_total'  Geo: `_tabgeos'  Scheme: `scheme'  Mode: `mode'"
     if `_ntabs' > 1 {
-        display as text `"  Tabs: `_ntabs' (`dashtab') — `macval(_tablabels)'"'
+        display as text `"  Tabs: `_ntabs' (`dashtab'): `macval(_tablabels)'"'
     }
 
-    return local export "`export'"
+    return local export `"`macval(export)'"'
     return local type   "`type'"
     return local geo    "`geo'"
     return scalar n_rows = `_rows_total'
     return scalar n_tabs = `_ntabs'
 
     if "`noopen'" == "" {
-        sparkta2_open, file(`"`export'"')
+        sparkta2_open, file(`"`macval(export)'"')
     }
 end
 
@@ -1216,20 +1167,88 @@ string scalar _s2m_js(string scalar s)
     r = subinstr(r, char(36), _s2m_u(36))
     return(r)
 }
-// A number as JSON text: always a period decimal point, and enough digits
-// that large values stay distinct (file write's default format kept only
-// about four significant digits past 1e9).  Values held at float precision
-// print with 7 significant digits, so a float 20.8 reads 20.8, not
-// 20.799999; other values print with 15.  Missing values become null.
+// A number as JSON text: always a period decimal point, and null when
+// missing.  Seven significant digits are used if they give back the same
+// float-precision value, so a float 20.8 reads 20.8; otherwise 15 digits.
 string scalar _s2m_num(real scalar x)
 {
+    string scalar s
     if (x >= .) return("null")
-    if (x == floatround(x)) return(strtrim(strofreal(x, "%15.7g")))
+    s = strtrim(strofreal(x, "%15.7g"))
+    if (x == floatround(x)) {
+        if (floatround(strtoreal(s)) == x) return(s)
+    }
     return(strtrim(strofreal(x, "%24.15g")))
+}
+// A number as the text of a label, with enough digits to tell values apart.
+string scalar _s2m_lab(real scalar x)
+{
+    string scalar s
+    s = strofreal(x)
+    if (strtoreal(s) == x) return(s)
+    return(_s2m_num(x))
+}
+// Observation i of a variable as text: the string, the value label, or the
+// number.  A missing value is empty text.
+string scalar _s2m_text(string scalar var, real scalar i)
+{
+    real scalar   x
+    string scalar l, s
+    if (st_isstrvar(var)) return(_st_sdata(i, st_varindex(var)))
+    x = _st_data(i, st_varindex(var))
+    if (x >= .) return("")
+    l = st_varvaluelabel(var)
+    s = ""
+    if (l != "") {
+        if (st_vlexists(l)) s = st_vlmap(l, x)
+    }
+    return(s != "" ? s : _s2m_lab(x))
+}
+// Distinct nonmissing values of a numeric variable where sel is nonzero:
+// the values (hexadecimal, exact) in locals pfx1, ... and their text in
+// locals txt1, ...; the number of values in pfxn.
+void _s2m_nlevels(string scalar var, string scalar sel, string scalar pfx, string scalar txt)
+{
+    real colvector u
+    real scalar    i
+    string scalar  l, s
+    u = uniqrows(st_data(., var, sel))
+    if (rows(u)) u = select(u, u :< .)
+    l = st_varvaluelabel(var)
+    for (i = 1; i <= rows(u); i++) {
+        s = ""
+        if (l != "") {
+            if (st_vlexists(l)) s = st_vlmap(l, u[i])
+        }
+        st_local(pfx + strofreal(i), strtrim(strofreal(u[i], "%21x")))
+        st_local(txt + strofreal(i), s != "" ? s : _s2m_lab(u[i]))
+    }
+    st_local(pfx + "n", strofreal(rows(u)))
 }
 void _s2m_numl(string scalar mac, string scalar var, real scalar i)
 {
     st_local(mac, _s2m_num(_st_data(i, st_varindex(var))))
+}
+// Ids that occur more than once in the row file of one tab: their number in
+// _ndup and the first of them in _dupid.
+void _s2m_dupid(string scalar path)
+{
+    string colvector r
+    string scalar    a
+    real scalar      i
+    a = "        {" + char(34) + "id" + char(34) + ":" + char(34)
+    r = cat(path)
+    r = select(r, substr(r, 1, strlen(a)) :== a)
+    for (i = 1; i <= rows(r); i++) {
+        r[i] = substr(r[i], strlen(a) + 1, .)
+        r[i] = substr(r[i], 1, strpos(r[i], char(34)) - 1)
+    }
+    st_local("_ndup", strofreal(rows(r) - rows(uniqrows(r)), "%12.0f"))
+    st_local("_dupid", "")
+    r = sort(r, 1)
+    for (i = rows(r); i > 1; i--) {
+        if (r[i] == r[i - 1]) st_local("_dupid", r[i])
+    }
 }
 // Names of the objects (layers) in a TopoJSON file, into caller locals
 // pfx1, pfx2, ..., with their number in _nobj and the list in _objlist.

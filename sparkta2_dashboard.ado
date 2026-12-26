@@ -1,4 +1,4 @@
-*! sparkta2_dashboard v0.8.11  2026-11-09
+*! sparkta2_dashboard v0.8.18  2026-12-27
 *! sparkta2_dashboard: puts several sparkta2 maps and charts on one page
 *
 * Embeds a list of sparkta2 map / chart HTML files via <iframe>.  Each
@@ -38,7 +38,7 @@ program define sparkta2_dashboard, rclass
     local is_tx2036st = cond("`tx2036style'" != "", 1, 0)
     local is_tabs = cond("`tabs'" != "", 1, 0)
 
-    if "`title'" == "" local title "sparkta2 dashboard"
+    if `"`macval(title)'"' == "" local title "sparkta2 dashboard"
 
     * Parse file list.  gettoken keeps a quoted path (one with spaces) as
     * one entry and strips its quotes.
@@ -57,24 +57,29 @@ program define sparkta2_dashboard, rclass
 
     * Parse titles list (pipe-sep) into _title1, _title2, ...
     local _ntitles = 0
-    if "`titles'" != "" {
-        local _trest `"`titles'"'
+    if `"`macval(titles)'"' != "" {
+        local _trest `"`macval(titles)'"'
         local _ntitles = 0
-        local _tpos = strpos(`"`_trest'"', "|")
+        local _tpos = strpos(`"`macval(_trest)'"', "|")
         while `_tpos' > 0 {
             local ++_ntitles
-            local _title`_ntitles' = strtrim(substr(`"`_trest'"', 1, `_tpos' - 1))
-            local _trest = substr(`"`_trest'"', `_tpos' + 1, .)
-            local _tpos = strpos(`"`_trest'"', "|")
+            local _title`_ntitles' = strtrim(substr(`"`macval(_trest)'"', 1, `_tpos' - 1))
+            local _trest = substr(`"`macval(_trest)'"', `_tpos' + 1, .)
+            local _tpos = strpos(`"`macval(_trest)'"', "|")
         }
         local ++_ntitles
-        local _title`_ntitles' = strtrim(`"`_trest'"')
+        local _title`_ntitles' = strtrim(`"`macval(_trest)'"')
     }
 
     * iframe src for each page, relative to the dashboard's folder
     if "`c(os)'" == "Windows" local _home : environment USERPROFILE
     else                      local _home : environment HOME
     mata: _s2d_srcs(`_nfiles')
+    if `_self' {
+        display as error `"sparkta2_dashboard: files() lists `macval(_file`_self')', which is also export(); give the dashboard another name"'
+        exit 602
+    }
+    sparkta2_checkexport, export(`"`macval(export)'"')
     forvalues _i = 1/`_nfiles' {
         if `_miss`_i'' {
             display as text `"  (note: `macval(_file`_i')' was not found; its src is written as given, relative to the dashboard)"'
@@ -89,7 +94,7 @@ program define sparkta2_dashboard, rclass
     local _nhts = wordcount("`_hlist'")
 
     tempname fh
-    quietly file open `fh' using `"`export'"', write text replace
+    quietly file open `fh' using `"`macval(export)'"', write text replace
     * Give embedded pages a build-specific query string. This prevents a
     * browser from retaining an earlier map after its HTML file is rebuilt.
     local _cachedate = subinstr("`c(current_date)'", " ", "", .)
@@ -102,7 +107,7 @@ program define sparkta2_dashboard, rclass
     file write `fh' `"<html lang="en"><head>"' _n
     file write `fh' `"<meta charset="utf-8">"' _n
     file write `fh' `"<meta name="viewport" content="width=device-width, initial-scale=1">"' _n
-    file write `fh' `"<title>`esc_title'</title>"' _n
+    file write `fh' `"<title>`macval(esc_title)'</title>"' _n
     * tx2036style: pull Montserrat from Google Fonts for the wrapper page.
     * Inner iframes are independent documents and bring their own typography
     * (each chart/map sets its own font stack via its writehtml).
@@ -153,10 +158,10 @@ program define sparkta2_dashboard, rclass
     file write `fh' `"footer{color:var(--muted);font-size:.78rem;margin-top:30px}"' _n
     file write `fh' `"</style></head><body>"' _n
     file write `fh' `"<div class="wrap">"' _n
-    file write `fh' `"<header><h1>`esc_title'</h1>"' _n
-    if "`subtitle'" != "" {
+    file write `fh' `"<header><h1>`macval(esc_title)'</h1>"' _n
+    if `"`macval(subtitle)'"' != "" {
         mata: st_local("esc_sub", _s2d_html(st_local("subtitle")))
-        file write `fh' `"<p>`esc_sub'</p>"' _n
+        file write `fh' `"<p>`macval(esc_sub)'</p>"' _n
     }
     file write `fh' `"</header>"' _n
 
@@ -171,7 +176,7 @@ program define sparkta2_dashboard, rclass
             else local _tname `"`macval(_basename)'"'
             if `_i' == 1 local _act `" class="active""'
             else local _act ""
-            file write `fh' `"  <button type="button" data-target="sec`_i'"`_act'>`_tname'</button>"' _n
+            file write `fh' `"  <button type="button" data-target="sec`_i'"`_act'>`macval(_tname)'</button>"' _n
         }
         file write `fh' `"</div>"' _n
     }
@@ -183,7 +188,7 @@ program define sparkta2_dashboard, rclass
                 mata: st_local("_tname", _s2d_html(st_local("_title`_i'")))
             }
             else local _tname `"`macval(_basename)'"'
-            file write `fh' `"  <a href="#sec`_i'">`_i'. `_tname'</a>"' _n
+            file write `fh' `"  <a href="#sec`_i'">`_i'. `macval(_tname)'</a>"' _n
         }
         file write `fh' `"</nav>"' _n
     }
@@ -202,7 +207,7 @@ program define sparkta2_dashboard, rclass
         local _hide ""
         if `is_tabs' & `_i' > 1 local _hide " hide"
         file write `fh' `"<section class="section`_hide'" id="sec`_i'">"' _n
-        file write `fh' `"  <h2><span class="num">`_i'.</span>`_tname'<span class="src">`_basename'</span></h2>"' _n
+        file write `fh' `"  <h2><span class="num">`_i'.</span>`macval(_tname)'<span class="src">`macval(_basename)'</span></h2>"' _n
         * scrolling="no" + auto-resize listener below means the iframe grows
         * to fit its content; the height attr is just an initial guess.
         file write `fh' `"  <iframe src="`macval(_src`_i')'?v=`_cachetag'" height="`_height'" scrolling="no" loading="lazy"></iframe>"' _n
@@ -246,15 +251,15 @@ program define sparkta2_dashboard, rclass
     file close `fh'
 
     display as text _n "[sparkta2_dashboard]  combined `_nfiles' maps:"
-    display as text `"  {browse "`export'":`export'}"'
+    display as text `"  {browse "`macval(export)'":`macval(export)'}"'
 
-    return local export "`export'"
+    return local export `"`macval(export)'"'
     if `is_tabs' return local layout "tabs"
     else return local layout "scroll"
     return scalar n_files = `_nfiles'
 
     if "`noopen'" == "" {
-        sparkta2_open, file(`"`export'"')
+        sparkta2_open, file(`"`macval(export)'"')
     }
 end
 
@@ -327,7 +332,8 @@ string scalar _s2d_url(string scalar s)
 }
 // For locals _file1.._filen, set _src# (iframe src relative to the folder
 // of local export), _base# (file name) and _miss# (1 when the file was not
-// found from the working folder or from the dashboard's folder).
+// found from the working folder or from the dashboard's folder).  _self is
+// the number of the page that is the dashboard file itself, or 0.
 void _s2d_srcs(real scalar n)
 {
     string scalar    home, pwd, exp, f, abs, droot, froot, src
@@ -342,6 +348,7 @@ void _s2d_srcs(real scalar n)
     _s2d_split(exp, droot, eseg)
     dseg = cols(eseg) > 1 ? eseg[1..cols(eseg) - 1] : J(1, 0, "")
 
+    st_local("_self", "0")
     for (i = 1; i <= n; i++) {
         f = _s2d_tilde(st_local("_file" + strofreal(i)), home)
         st_local("_miss" + strofreal(i), "0")
@@ -353,6 +360,9 @@ void _s2d_srcs(real scalar n)
             if (!fileexists(abs)) st_local("_miss" + strofreal(i), "1")
         }
         _s2d_split(abs, froot, fseg)
+        if (strlower(froot + invtokens(fseg, "/")) == strlower(droot + invtokens(eseg, "/"))) {
+            st_local("_self", strofreal(i))
+        }
         st_local("_base" + strofreal(i), _s2d_html(cols(fseg) ? fseg[cols(fseg)] : f))
         same = win ? (strlower(froot) == strlower(droot)) : (froot == droot)
         if (!same) {

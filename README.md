@@ -19,7 +19,7 @@ Map design borrows from Mike Bostock's Observable notebooks ([d3/bivariate-choro
 
 ## Status
 
-Current version: **v0.8.17** (2026-12-25). Live demo gallery: https://ericabooth.github.io/Sparkta2_Example_Site/
+Current version: **v0.8.18** (2026-12-27). Live demo gallery: https://ericabooth.github.io/Sparkta2_Example_Site/
 
 Jump to [Install](#install), [Quick start](#quick-start), or the [Version history](#version-history) table at the end of this page. If you are upgrading from before v0.8.11, note that pages and charts now use a neutral look by default; see [Colors](#colors).
 
@@ -138,7 +138,7 @@ Every map needs an `id` and at least one numeric measure to color by. Add a `nam
 ### Choropleth / bivariate (polygon types)
 
 - `id()` must match the topojson's feature ids exactly after zero-padding to `idwidth()`. For Texas counties that's 5-digit FIPS; pass the numeric var and sparkta2 zero-pads, or pre-format with `tostring fips, replace force format("%05.0f")`.
-- One row per feature. A duplicate id stops the map from drawing in the browser, so run `isid fips` first. Pre-aggregate with `collapse (mean) value, by(fips)`.
+- One row per feature. A duplicate id stops the command with r(459). Pre-aggregate with `collapse (mean) value, by(fips)`.
 - Missing values render as grey (no data). Use `[if] !missing(value)` to drop them.
 
 ### Points (graduated symbols at lat/lon)
@@ -166,7 +166,7 @@ Two modes:
 
 ### Tooltipvars
 
-`tooltipvars(varlist)` accepts string, labelled-numeric, or plain numeric. Set a `variable label` on each var so the tooltip row gets a readable left column. Plain numerics are auto-formatted as comma-separated with 2 decimal places (or 0 decimals when abs ≥ 1000).
+`tooltipvars(varlist)` accepts string, labelled-numeric, or plain numeric. Set a `variable label` on each var so the tooltip row gets a readable left column. Plain numerics are auto-formatted as comma-separated with 2 decimal places (0 decimals when abs ≥ 1000, and two significant digits below 0.01).
 
 ### Sanity checks before plotting
 
@@ -353,7 +353,7 @@ sparkta2 pop_mil gdp_thou,                                     ///
 
 ### District choropleth on the bundled NCES boundaries
 
-The district boundaries ship with the package; the district data file (`NCES_EDGE_Texas_District_Map.dta`) does not, so bring your own district-level data keyed on the 7-digit NCES LEAID.
+The package includes the district boundaries; the district data file (`NCES_EDGE_Texas_District_Map.dta`) is not included, so bring your own district-level data keyed on the 7-digit NCES LEAID.
 
 ```stata
 use "NCES_EDGE_Texas_District_Map.dta", clear
@@ -571,6 +571,7 @@ Maps and native charts:
 
 | Version | Date | Added or changed |
 |---|---|---|
+| 0.8.18 | 2026-12-27 | `export()` stops if its path is the dataset in memory or a file that the command reads, and a repeated `id()` stops the command with a message. Notes name repeated bars, levels missing from `levelorder()`, and negative values in `divbar` and `barrace`. `bins()` draws a full palette for 2, 4, and 5 bins, `type(divbar)` takes the diverging `scheme()` names, `tooltipvars()` also works on stacked bars and `divbar`, `line2` legends wrap, and difference and ratio legends list the largest value first. Numeric categories, filters, and small values show more digits. The `export()` path may contain a dollar sign. |
 | 0.8.17 | 2026-12-25 | `bar2` with `stacked` draws negative values below (or left of) a zero line, and `wraplabel()` also works with `over()`. `layer()`, `dashtablayer()`, and `overlays()` accept object names with capital letters, and a name that the map file does not have prints a note. `sliders()` skips a variable with no values. `zoomto()` places the chosen features beside the legend, and saved PNG and SVG maps keep the border and label styles. |
 | 0.8.16 | 2026-12-25 | `filters()`, `sliders()`, and `search` redraw the marks on `type(points)` and `type(hexbin)` maps. A diverging bar chart with an even number of levels splits between the two middle ones, `centerlevel()` ignores case, and segment labels turn dark on pale colors. |
 | 0.8.15 | 2026-12-24 | `over()`, `name()`, `cutout()`, and the other sparkta options also work with `export()`. The bivariate legend now places its nine colors as the map does and wraps long axis labels, and the `line2` hover names each value by its own axis. |

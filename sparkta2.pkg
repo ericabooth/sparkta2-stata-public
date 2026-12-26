@@ -38,12 +38,13 @@ d
 d Author: Eric A. Booth, Sr Researcher, Texas 2036
 d Support: eric.a.booth@gmail.com
 d
-d Distribution-Date: 20261226
+d Distribution-Date: 20261227
 d
 f sparkta2.ado
 f sparkta2_appendfile.ado
 f sparkta2_chart.ado
 f sparkta2_chart_writehtml.ado
+f sparkta2_checkexport.ado
 f sparkta2_dashboard.ado
 f sparkta2_embedjs.ado
 f sparkta2_findfile.ado

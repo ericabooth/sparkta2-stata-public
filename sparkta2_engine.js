@@ -1,4 +1,4 @@
-/* sparkta2-engine 0.8.17 -- sparkta2_findfile reads this line; it must match the ado version */
+/* sparkta2-engine 0.8.18 -- sparkta2_findfile reads this line; it must match the ado version */
 /* sparkta2_engine.js -- D3 choropleth + bivariate + hexbin + points map engine
    Builds on:
      https://observablehq.com/@d3/bivariate-choropleth
@@ -80,6 +80,8 @@
     var d = vals.slice().sort(function (a, b) { return a - b; });
     var n = d.length;
     if (n === 0) return [];
+    // no more classes than distinct values
+    k = Math.min(k, d.filter(function (v, i) { return i === 0 || v !== d[i - 1]; }).length);
     if (k >= n) return d.slice(1);
     var LC = [], VC = [], i, j;
     for (i = 0; i < n + 1; i++) {
@@ -89,7 +91,7 @@
     }
     for (j = 1; j < k + 1; j++) {
       LC[1][j] = 1;
-      VC[1][j] = 0;
+      VC[1][j] = (j === 1) ? 0 : Infinity;   // one value cannot fill two classes
       for (i = 2; i < n + 1; i++) VC[i][j] = Infinity;
     }
     var variance = 0;
@@ -177,6 +179,8 @@
   function fmt(v) {
     if (v == null || !Number.isFinite(+v)) return "N/A";
     var n = +v;
+    // below .01 two decimals would read 0.00, so show two significant digits
+    if (n !== 0 && Math.abs(n) < 0.01) return d3.format(".2~r")(n);
     return Math.abs(n) >= 1000 ? d3.format(",.0f")(n) : d3.format(",.2f")(n);
   }
   function padId(id, width) {
@@ -227,6 +231,17 @@
     var nBins = Math.max(2, Math.min(5, +meta.bins || 3));
     var biv = BIV3[(meta.scheme || "rdbu").toLowerCase()] || BIV3.rdbu;
     if (biv.length !== 9) biv = BIV3.rdbu;
+    if (nBins !== 3) {
+      // 2, 4 or 5 bins: blend the 3 x 3 palette, keeping its corner colors
+      var biv9 = biv;
+      biv = d3.cross(d3.range(nBins), d3.range(nBins)).map(function (p) {
+        var u = p[0] * 2 / (nBins - 1), v = p[1] * 2 / (nBins - 1);   // place on the 0-2 axes
+        var i = Math.min(1, Math.floor(u)), j = Math.min(1, Math.floor(v));
+        var lo = d3.interpolateRgb(biv9[j + i * 3], biv9[j + 1 + i * 3])(v - j);
+        var hi = d3.interpolateRgb(biv9[j + (i + 1) * 3], biv9[j + 1 + (i + 1) * 3])(v - j);
+        return d3.interpolateRgb(lo, hi)(u - i);
+      });
+    }
 
     var idwidth = +meta.idwidth || 5;
     var renderType = (meta.type || "bivariate").toLowerCase();
@@ -441,6 +456,7 @@
           if (!row) return "#ccc";
           var xv = num(row[xVar]), yv = num(row[yVar]);
           if (!Number.isFinite(xv) || !Number.isFinite(yv) || xv === 0) return "#ccc";
+          if (!(yv / xv > 0)) return "#ccc";   // the log needs a ratio above zero
           return palette.ratioScale(Math.log(yv / xv));
         };
         palette.ratioExtent = [Math.exp(-absMax2), Math.exp(absMax2)];
@@ -503,7 +519,7 @@
 
     function hexTipHTML(bin, palette, aggVal) {
       var lines = ["<strong>Hex bin</strong> · " + bin.length + " points"];
-      lines.push(esc(palette.varLabel || "Value") + " (" + hexStat + "): " + fmt(aggVal));
+      lines.push(esc(palette.varLabel || "Value") + ": " + fmt(aggVal));   // the label names the statistic
       var samples = bin.slice(0, 6).map(function (p) {
         return "<li style='margin:0;color:#cbd5e1;font-size:11px'>" + esc(p.name || p.id) + " — " + fmt(p.v) + "</li>";
       }).join("");
@@ -1304,7 +1320,10 @@
       }
       else if (palette.mode === "x" || palette.mode === "y") {
         drawSeqLegend(panel, palette.scale, palette.varLabel);
-        if (meta.zeroneutral) drawZeroCapacityKey(panel, 160);
+        if (meta.zeroneutral) {   // below the last class
+          var nCls = palette.scale.range().length;
+          drawZeroCapacityKey(panel, 20 + nCls * Math.max(14, Math.min(20, Math.round((panel.h - 60) / nCls))));
+        }
       }
       else if (palette.mode === "diff") {
         var title = palette.comparable
@@ -1329,7 +1348,8 @@
           .attr("x", 0).attr("y", i * bh)
           .attr("width", bw).attr("height", bh).attr("fill", c);
         var lbl;
-        if (i === 0) lbl = "< " + fmt(quantiles[0]);
+        if (!quantiles.length) lbl = "All values";
+        else if (i === 0) lbl = "< " + fmt(quantiles[0]);
         else if (i === colors.length - 1) lbl = "≥ " + fmt(quantiles[quantiles.length - 1]);
         else lbl = fmt(quantiles[i - 1]) + " – " + fmt(quantiles[i]);
         panel.gLegend.append("text").attr("x", bw + 6).attr("y", i * bh + bh / 2 + 4).text(lbl);
@@ -1352,7 +1372,7 @@
       var bw = 20, bh = Math.max(12, Math.min(18, Math.round((panel.h - 60) / colors.length)));
       colors.forEach(function (c, i) {
         panel.gLegend.append("rect")
-          .attr("x", 0).attr("y", i * bh)
+          .attr("x", 0).attr("y", (colors.length - 1 - i) * bh)   // largest value on top
           .attr("width", bw).attr("height", bh).attr("fill", c);
       });
       var nb = colors.length;
@@ -1414,7 +1434,13 @@
           .style("margin-top", "10px")
           .attr("type", "button")
           .text("Swap axes (X ⇄ Y)")
-          .on("click", function () { state.swap = !state.swap; repaint(); });
+          .on("click", function () {
+            state.swap = !state.swap;
+            // the mode buttons name the measure that each one shows
+            var m2 = !state.swap ? meta : { xlabel: meta.ylabel, xvar: meta.yvar, ylabel: meta.xlabel, yvar: meta.xvar };
+            controlsRoot.selectAll(".modes button").text(function (d, i) { return modeNice(allowedModes[i], m2); });
+            repaint();
+          });
       }
 
       if ((ctrl.filters || []).length) {

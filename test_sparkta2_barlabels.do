@@ -37,7 +37,7 @@ local NRM "`q'normalize`q':1"
 * Two categorical dimensions so grouped and stacked layouts both have data,
 * and one value with a wide range so some segments are too narrow to label.
 clear
-input str12 cat str10 grp double val
+input str12 cat str11 grp double val
 "Elementary"   "Growth"      52.4
 "Elementary"   "Relative"    18.7
 "Elementary"   "Achievement" 21.7

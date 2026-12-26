@@ -1,4 +1,4 @@
-*! sparkta2_appendfile v0.3.0  2026-08-12
+*! sparkta2_appendfile v0.3.1  2026-12-27
 *! sparkta2_appendfile: copies a file byte for byte into an open output file
 *
 * Close an open file handle, append another file's contents byte-for-byte,
@@ -16,7 +16,7 @@ program define sparkta2_appendfile
 
     file close `fh'
     mata: _sparkta2_fappend(st_local("path"), st_local("outpath"))
-    file open `fh' using `"`outpath'"', write text append
+    file open `fh' using `"`macval(outpath)'"', write text append
 end
 
 version 17.0

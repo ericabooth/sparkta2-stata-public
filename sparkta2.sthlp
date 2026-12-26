@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.8.17  25dec2026}{...}
+{* *! version 0.8.18  27dec2026}{...}
 {vieweralsosee "" "--"}{...}
 {vieweralsosee "[R] sparkta" "help sparkta"}{...}
 {vieweralsosee "[R] spmap" "help spmap"}{...}
@@ -64,7 +64,8 @@ generation up the vertical axis against month across the horizontal.
 vertical, matching the on-screen axes rather than the varlist position.
 Without them, each axis takes the label of the variable drawn on it.  The
 vertical axis includes zero, and a zero line is drawn when the values have
-both signs.
+both signs.  The horizontal axis shows plain numbers, so use a year or another
+number a reader knows: a Stata date appears as its number of days.
 
 {pstd}
 {bf:Negative values and long legends in bar2.}  {cmd:bar2} draws negative
@@ -190,8 +191,8 @@ Map {cmd:type()} values:
 
 {syntab :Rendering style}
 {synopt :{cmd:type(}{it:string}{cmd:)}}{bf:bivariate} | {bf:choropleth} | {bf:hexbin} | {bf:points} | {bf:map}{p_end}
-{synopt :{cmd:scheme(}{it:string}{cmd:)}}bivariate: {bf:rdbu|bupu|gnbu|puor}; sequential: {bf:blues|reds|greens|oranges|purples|greys|viridis|magma|inferno|plasma|cividis}; diverging (diff and ratio modes): {bf:rdbu|brbg|puor|rdylbu}.  Maps default to {bf:rdbu} (bivariate) or {bf:blues}; another name prints a note and the map uses its default.  A name from another family, such as {bf:rdbu} on a one-variable map, also gives the default, without a note.  Native charts take the sequential and diverging names plus two categorical palettes: {bf:tableau10} (neutral; ten colors, extended by interpolation past ten categories) and {bf:tx2036} (the author's internal house palette, used only on request).  {cmd:type(donut)} defaults to {bf:tableau10}, {cmd:divbar} to {bf:rdbu}, and the other charts to {bf:blues}; an unknown name prints a note and the chart uses its default.{p_end}
-{synopt :{cmd:bins(}{it:#}{cmd:)}}quantile bins per axis (bivariate). Use the default, 3: it is the only value with a complete set of colors.  A value outside 2-5 is moved to the nearer end with a note.{p_end}
+{synopt :{cmd:scheme(}{it:string}{cmd:)}}bivariate: {bf:rdbu|bupu|gnbu|puor}; sequential: {bf:blues|reds|greens|oranges|purples|greys|viridis|magma|inferno|plasma|cividis}; diverging (diff and ratio modes): {bf:rdbu|brbg|puor|rdylbu}.  Maps default to {bf:rdbu} (bivariate) or {bf:blues}; another name prints a note and the map uses its default.  A name from another family, such as {bf:rdbu} on a one-variable map, also gives the default, without a note.  Native charts take the sequential names, the diverging names ({bf:rdbu|brbg|puor|rdylbu|rdylgn}; they apply to {cmd:divbar} and to {cmd:bar2} without {cmd:over()} when values have both signs, and other charts draw in {bf:blues}), and two categorical palettes: {bf:tableau10} (neutral; ten colors, extended by interpolation past ten categories) and {bf:tx2036} (the author's internal house palette, used only on request).  {cmd:type(donut)} defaults to {bf:tableau10}, {cmd:divbar} to {bf:rdbu}, and the other charts to {bf:blues}; an unknown name prints a note and the chart uses its default.{p_end}
+{synopt :{cmd:bins(}{it:#}{cmd:)}}quantile bins per axis (bivariate). Default 3, the palette as designed; other values blend it.  A value outside 2-5 is moved to the nearer end with a note.{p_end}
 {synopt :{cmd:classes(}quantile{c |}jenks{c |}equal{c |}std{cmd:)}}how choropleth/bivariate/hexbin values are binned (v0.8.1); default {bf:quantile}. {bf:jenks} = Fisher-Jenks natural breaks; {bf:equal} = equal intervals over [min,max]; {bf:std} = one-standard-deviation steps centered on the mean. Applies to the bivariate x/y axis scales, the x/y single-measure modes, and hexbin aggregates; the diff and ratio modes keep their symmetric diverging scales regardless.{p_end}
 {synopt :{cmd:breaks(}{it:numlist}{cmd:)}}2 to 8 explicit ascending cutpoints for single-measure classifications (choropleth x/y modes and hexbin; v0.8.1). Number of classes = number of cuts + 1. Cannot be combined with {cmd:type(bivariate)} (r(198): use {cmd:classes()} there) nor with a non-quantile {cmd:classes()} (r(198): specify one or the other). Legend rows show the cut values.{p_end}
 {synopt :{cmd:basemap}}draw a faded states/nation outline behind the focused features (background-map style){p_end}
@@ -214,9 +215,9 @@ Map {cmd:type()} values:
 {synopt :{cmd:multiples}}small-multiples: one panel per mode in a responsive grid{p_end}
 
 {syntab :Interactivity}
-{synopt :{cmd:filters(}{it:varlist}{cmd:)}}categorical filter dropdowns; one per variable{p_end}
+{synopt :{cmd:filters(}{it:varlist}{cmd:)}}categorical filter dropdowns; one per variable.  The class breaks and the legend follow the features that pass the filters and sliders{p_end}
 {synopt :{cmd:sliders(}{it:varlist}{cmd:)}}dual-handle range sliders (numeric); one per variable{p_end}
-{synopt :{cmd:tooltipvars(}{it:varlist}{cmd:)}}extra fields rendered as a data table inside the tooltip{p_end}
+{synopt :{cmd:tooltipvars(}{it:varlist}{cmd:)}}extra fields rendered as a data table inside the tooltip (maps, {cmd:donut}, {cmd:bar2}, {cmd:line2}, and {cmd:divbar}; {cmd:barrace} has no tooltip){p_end}
 {synopt :{cmd:search}}in-browser name-search box (filters by {cmd:name()}){p_end}
 {synopt :{cmd:counties(}{it:idlist}{cmd:)}}restrict the map to a pipe- or space-separated list of {cmd:id()} values{p_end}
 {synopt :{cmd:zoomto(}{it:idlist}{cmd:)}}auto-zoom to the bounding box of these ids on load{p_end}
@@ -245,13 +246,13 @@ Map {cmd:type()} values:
 {synopt :{cmd:directlabels}}print the value on each bar.  Works on every bar variant (single, grouped, and stacked; horizontal and vertical) and on {cmd:divbar}, where it is on by default.  {cmd:donut} always labels its larger slices.  Stacked and diverging segments get a centred, contrast-aware label and segments too narrow to fit one are skipped, so the value stays available in the tooltip{p_end}
 {synopt :{cmd:innerradius(}{it:#}{cmd:)}}donut hole as a fraction of the outer radius; default 0.55{p_end}
 {synopt :{cmd:level(}{it:varname}{cmd:)}}response-level variable ({cmd:divbar}; required){p_end}
-{synopt :{cmd:levelorder(}{it:a}{c |}{it:b}{c |}{it:...}{cmd:)}}explicit response order, pipe-separated ({cmd:divbar}){p_end}
+{synopt :{cmd:levelorder(}{it:a}{c |}{it:b}{c |}{it:...}{cmd:)}}explicit response order, pipe-separated ({cmd:divbar}).  Type each level exactly as it is in the data; a level left out is not drawn, and a note names it{p_end}
 {synopt :{cmd:centerlevel(}{it:string}{cmd:)}}response level the diverging baseline is centred on ({cmd:divbar}){p_end}
 {synopt :{cmd:suppressaxis}}drop the bottom axis ({cmd:divbar}; on by default there){p_end}
-{synopt :{cmd:time(}{it:varname}{cmd:)}}time variable ({cmd:barrace}; required){p_end}
+{synopt :{cmd:time(}{it:varname}{cmd:)}}time variable, shown as a number ({cmd:barrace}; required).  A category without a row at some time has no bar in that frame{p_end}
 {synopt :{cmd:top(}{it:#}{cmd:)}}categories shown per frame ({cmd:barrace}); default 12{p_end}
 {synopt :{cmd:duration(}{it:#}{cmd:)}}total animation seconds ({cmd:barrace}); default 25{p_end}
-{synopt :{cmd:fps(}{it:#}{cmd:)}}frames per second ({cmd:barrace}); default 12{p_end}
+{synopt :{cmd:fps(}{it:#}{cmd:)}}accepted, but has no effect; {cmd:duration()} sets the speed{p_end}
 
 {syntab :Higher-order tabs (v0.8.0)}
 {synopt :{cmd:dashtab(}{it:varname}{cmd:)}}one full map per level of {it:varname}, with a tab bar above the output; string or labeled-numeric, 2-10 levels ({cmd:levelsof} order); native types only{p_end}
@@ -278,7 +279,7 @@ Map {cmd:type()} values:
 {synopt :{cmd:note(}{it:string}{cmd:)}}{p_end}
 {synopt :{cmd:xlabel(}{it:string}{cmd:)}}label for the {bf:horizontal} axis (and the x-measure in legends/tooltips). Default (v0.8.1): the variable label of the variable actually on that axis, then the varname; the label is used in legends, mode-toggle buttons, and tooltips; among the native charts, only {cmd:line2} draws axis titles. For {cmd:line2} the varlist is {it:y x} (see below), so the horizontal axis is the {bf:second} variable and {cmd:xlabel()} defaults from it.{p_end}
 {synopt :{cmd:ylabel(}{it:string}{cmd:)}}label for the {bf:vertical} axis (and the y-measure); same variable-label default. For {cmd:line2} the vertical axis is the {bf:first} variable, so {cmd:ylabel()} defaults from it.{p_end}
-{synopt :{cmd:export(}{it:path}{cmd:)}}output HTML path{p_end}
+{synopt :{cmd:export(}{it:path}{cmd:)}}output HTML path; default {bf:sparkta2_}{it:type}{bf:.html} for charts and {bf:sparkta2_}{it:type}{bf:_}{it:geo}{bf:.html} for maps, in the working folder.  An existing page with that name is replaced.  The command stops if the path is the dataset in memory, a file that it reads, or a .dta, .do, or .ado file{p_end}
 {synopt :{cmd:offline}}embed D3 + topojson-client + d3-hexbin inline, so the page needs no internet to view.  Without {cmd:offline} those libraries load from cdn.jsdelivr.net when the page is opened.{p_end}
 {synopt :{cmd:noopen}}do not auto-open the result in the default browser{p_end}
 {synopt :{cmd:width(}{it:#}{cmd:)}}svg viewBox width; default 980{p_end}
@@ -345,8 +346,8 @@ by map type:
 to {cmd:idwidth()}. For Texas counties that means 5-digit FIPS; pad to 5
 with {cmd:tostring fips, replace force format("%05.0f")} or pass the
 numeric var and let sparkta2 do it.  Pre-aggregate to one row per feature
-({cmd:collapse (mean) value, by(fips)}); a duplicate id stops the map from
-drawing in the browser, so run {cmd:isid fips} first.  Missing values render as
+({cmd:collapse (mean) value, by(fips)}); a duplicate id stops the
+command with r(459).  Missing values render as
 {bf:no data} (grey), show N/A in the tooltip, and are left out of the class
 breaks; use {cmd:[if] !missing(value)} if you want to drop them entirely.
 
@@ -391,8 +392,9 @@ warning rather than emitting invalid JSON.
 {bf:Tooltipvars}{break}
 {cmd:tooltipvars(varlist)} accepts any mix of string, labelled numeric, and
 unlabelled numeric.  String and labelled-numeric values render verbatim;
-plain numerics get formatted with {cmd:%,.2f} (or {cmd:%,.0f} when abs ≥
-1000).  Set a {cmd:variable label} on each var so the tooltip row gets a
+other numbers are rounded for reading: whole numbers with commas from 1,000
+up, two decimals below that on maps, and one decimal (two below 1) on charts.
+The CSV download has the values.  Set a {cmd:variable label} on each var so the tooltip row gets a
 readable left column.
 
 {phang}
@@ -406,7 +408,7 @@ degrees-minutes).
 {title:Working outside Texas}
 
 {pstd}
-{cmd:sparkta2} ships Texas-centric assets, but the engine itself is
+{cmd:sparkta2} includes Texas boundary files, but the engine itself is
 geography-agnostic.  To map something other than Texas counties, use one of
 the approaches below.
 
@@ -455,8 +457,8 @@ For US-wide work outside Texas, the bundled topojson is sufficient via the
 {title:Projection tuning: Texas-tuned Albers and how to override it}
 
 {pstd}
-sparkta2 ships with three projection presets and an unspecified-Albers
-escape hatch:
+sparkta2 has projection presets, and options for an Albers projection of your
+own:
 
 {phang}1. {bf:albers_usa}: the d3.geoAlbersUsa composite with AK/HI insets.
 Default for {cmd:geo(us)} and for any {cmd:layer(states|nation)} call.
@@ -777,7 +779,7 @@ centroids the bins are sparse and align oddly. Use {cmd:type(bivariate)} or
 {phang}{cmd}    export("07_us_states_bivariate.html"){p_end}
 
 
-{dlgtab:8. School-district choropleth (bundled NCES boundaries; district data not shipped)}
+{dlgtab:8. School-district choropleth (bundled NCES boundaries; district data not included)}
 
 {phang}{cmd}use "NCES_EDGE_Texas_District_Map.dta", clear{p_end}
 {phang}{cmd}destring intptlat intptlon, replace force{p_end}
@@ -1229,7 +1231,7 @@ so pages in subfolders, in other folders, or given with Windows
 backslashes all load; keep the pages and the dashboard together when you
 move them.  A page that cannot be found gets a note and its path is
 written as given.{p_end}
-{phang}{cmd:export(}{it:path}{cmd:)} names the dashboard file.{p_end}
+{phang}{cmd:export(}{it:path}{cmd:)} names the dashboard file.  An existing file is replaced, except a page listed in {cmd:files()}: then the command stops.{p_end}
 {phang}{cmd:titles(}{it:a}{c |}{it:b}{c |}{it:...}{cmd:)} gives one section title per page, pipe-separated; the default is the file name.{p_end}
 {phang}{cmd:heights(}{it:numlist}{cmd:)} sets the starting iframe heights in pixels, one number for all pages or one per page; default 1060.  Each sparkta2 page then resizes its iframe to fit.{p_end}
 {phang}{cmd:title()} and {cmd:subtitle()} head the page; {cmd:tabs} switches to the tab bar; {cmd:noopen} skips opening the page.  {cmd:tx2036style} applies the author's internal house style to the dashboard page (off by default; see {help sparkta2##housestyle:Colors and the internal house style}).{p_end}
@@ -1259,7 +1261,7 @@ The files are copied into the page byte by byte, without the operating
 system's shell, so folder names with spaces (OneDrive or Google Drive, for
 example) work on every system.  Numbers in the page use a period as the
 decimal point under any {cmd:set dp} setting, and your setting is kept.
-Values are written with 15 significant digits.
+Values are written with up to 15 significant digits.
 
 
 {title:References}
@@ -1301,7 +1303,7 @@ a small inline {cmd:<script>} that calls
 {cmd}window.parent.postMessage({c 123}type:'sparkta2-resize', height: H{c 125}, '*'){txt}
 when the page loads and whenever elements are added or removed, where H is
 the rendered content height in pixels.  Parent pages
-({cmd:sparkta2_dashboard} wrappers and the companion webdoc2 demo) ship a
+({cmd:sparkta2_dashboard} wrappers and the companion webdoc2 demo) include a
 listener that grows each iframe to fit its content and sets
 {cmd:scrolling="no"}, so embedded outputs never get clipped behind a
 scrollbar.
@@ -1327,6 +1329,17 @@ declared height; with it, they get a native scrollbar.  Section 11 of
 
 {marker versions}{...}
 {title:Version history}
+
+{phang}
+{bf:0.8.18} (27 Dec 2026): {cmd:export()} stops if its path is the dataset in memory or a file that the
+command reads, and a repeated {cmd:id()} stops the command with a message.
+Notes name repeated bars, levels missing from {cmd:levelorder()}, and
+negative values in {cmd:divbar} and {cmd:barrace}.  {cmd:bins()} draws a full
+palette for 2, 4, and 5 bins, {cmd:type(divbar)} takes the diverging
+{cmd:scheme()} names, {cmd:tooltipvars()} also works on stacked bars and
+{cmd:divbar}, {cmd:line2} legends wrap, and difference and ratio legends list
+the largest value first.  Numeric categories, filters, and small values show
+more digits.  The {cmd:export()} path may contain a dollar sign.{p_end}
 
 {phang}
 {bf:0.8.17} (25 Dec 2026): {cmd:bar2} with {cmd:stacked} draws negative values

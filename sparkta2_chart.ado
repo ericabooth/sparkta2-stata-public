@@ -1,4 +1,4 @@
-*! sparkta2_chart v0.8.11  2026-11-09
+*! sparkta2_chart v0.8.18  2026-12-27
 *! sparkta2_chart: donut, bar2, line2, divbar, and barrace charts for sparkta2
 *
 * Supported types:
@@ -43,7 +43,7 @@
 * Defaults: type(donut) uses the neutral tableau10 palette, divbar rdbu, and
 * the other charts blues; an unknown scheme() prints a note and the default
 * is used.  Numbers are written with a period decimal point under any
-* -set dp- setting and with 15 significant digits for doubles (_s2c_num).
+* -set dp- setting and with up to 15 significant digits (_s2c_num).
 * Labels keep $ and backtick text (block-form writes, macval), and JSON
 * strings are escaped by _s2c_js.
 
@@ -75,9 +75,9 @@ program define sparkta2_chart, rclass
         SUPPRESSaxis                                                 ///  Pew-style: no x-axis ticks (divbar)
         DIRECTlabels                                                 ///  direct labels on bars / slices
         TOP(integer 12)                                              ///  barrace top-N categories per frame
-        FPS(integer 12)                                              ///  barrace frames per second
+        FPS(integer 12)                                              ///  accepted; has no effect
         DURation(real 25)                                            ///  barrace total seconds
-        SORTed(string)                                               ///  ascending|descending|category
+        SORTed(string)                                               ///  accepted; has no effect
         SCHEME(string)                                               ///  color palette name
         TITLE(string) SUBtitle(string) NOTE(string)                  ///
         XLABel(string) YLABel(string)                                ///
@@ -250,7 +250,7 @@ program define sparkta2_chart, rclass
         else if "`engine_type'" == "barrace" local title "Bar chart race: `xvar' over `time'"
     }
 
-    if "`export'" == "" {
+    if `"`macval(export)'"' == "" {
         local export "`c(pwd)'/sparkta2_`type'.html"
     }
 
@@ -277,15 +277,15 @@ program define sparkta2_chart, rclass
             local _ntabs `_dtval_n'
         }
         else {
-            quietly levelsof `dashtab' if `touse', local(_dtlevels)
-            local _ntabs : word count `_dtlevels'
+            mata: _s2c_nlevels("`dashtab'", "`touse'", "_dtval_", "_dtlab_")
+            local _ntabs `_dtval_n'
         }
         if `_ntabs' < 2 {
-            display as error "sparkta2_chart: dashtab(`dashtab') has only `_ntabs' level on the active sample — need at least 2 tabs"
+            display as error "sparkta2_chart: dashtab(`dashtab') has only `_ntabs' level on the active sample; need at least 2 tabs"
             exit 198
         }
         if `_ntabs' > 10 {
-            display as error "sparkta2_chart: dashtab(`dashtab') has `_ntabs' levels — more than 10 tabs is unusable.  Recode the variable."
+            display as error "sparkta2_chart: dashtab(`dashtab') has `_ntabs' levels; more than 10 tabs is unusable.  Recode the variable."
             exit 198
         }
         if `_dt_is_str' {
@@ -293,21 +293,14 @@ program define sparkta2_chart, rclass
                 local _dtlab_`_k' `"`macval(_dtval_`_k')'"'
             }
         }
-        else {
-            local _k 0
-            foreach _lv of local _dtlevels {
-                local ++_k
-                local _dtval_`_k' `"`_lv'"'
-                if "`_dt_vallab'" != "" {
-                    local _dtlab_`_k' : label `_dt_vallab' `_lv'
-                }
-                else local _dtlab_`_k' "`_lv'"
-            }
-        }
         * "|" is the tab-list separator downstream — swap it out of labels
         forvalues _k = 1/`_ntabs' {
             local _dtlab_`_k' : subinstr local _dtlab_`_k' "|" "/", all
         }
+    }
+
+    if "`sorted'" != "" {
+        display as text "  (note: sorted() has no effect; bars appear in the order of the data)"
     }
 
     * --- Discover the engine paths (chart engine + d3) ---------------------
@@ -319,6 +312,7 @@ program define sparkta2_chart, rclass
     sparkta2_findfile, charts
     local engpath "`r(chartpath)'"
     local d3path  "`r(d3path)'"
+    sparkta2_checkexport, export(`"`macval(export)'"') reads("`engpath'" "`d3path'")
 
     * --- Build the row JSON (v0.8.0: one pass per dashtab level; a plain
     * --- call is a single pass with no tab filter) -------------------------
@@ -339,6 +333,7 @@ program define sparkta2_chart, rclass
     local _rows_written = 0
     local _dn_sum = 0
     local _dn_neg = 0
+    local _neg = 0
     quietly {
         forvalues _i = 1/`=_N' {
             if !`touse'[`_i'] continue
@@ -366,64 +361,18 @@ program define sparkta2_chart, rclass
                 if missing(`_yv') continue
             }
 
-            * Resolve name() with value-label fallback
+            * Text of name(), over() and level(): the string, the value label,
+            * or the number
             local _nm ""
-            if "`name'" != "" {
-                capture confirm string variable `name'
-                if !_rc {
-                    local _nm = `name'[`_i']
-                }
-                else {
-                    local _lab : value label `name'
-                    local _num = `name'[`_i']
-                    if "`_lab'" != "" & !missing(`_num') {
-                        local _nm : label `_lab' `_num'
-                    }
-                    else if !missing(`_num') {
-                        local _nm = strofreal(`_num')
-                    }
-                }
-            }
+            if "`name'" != "" mata: st_local("_nm", _s2c_text("`name'", `_i'))
             mata: st_local("_nm", _s2c_js(st_local("_nm")))
 
-            * over() resolution (grouping var for bar/line)
             local _ov ""
-            if "`over'" != "" {
-                capture confirm string variable `over'
-                if !_rc {
-                    local _ov = `over'[`_i']
-                }
-                else {
-                    local _olab : value label `over'
-                    local _onum = `over'[`_i']
-                    if "`_olab'" != "" & !missing(`_onum') {
-                        local _ov : label `_olab' `_onum'
-                    }
-                    else if !missing(`_onum') {
-                        local _ov = strofreal(`_onum')
-                    }
-                }
-            }
+            if "`over'" != "" mata: st_local("_ov", _s2c_text("`over'", `_i'))
             mata: st_local("_ov", _s2c_js(st_local("_ov")))
 
-            * level() resolution (divbar response level)
             local _lv ""
-            if "`level'" != "" {
-                capture confirm string variable `level'
-                if !_rc {
-                    local _lv = `level'[`_i']
-                }
-                else {
-                    local _llab : value label `level'
-                    local _lnum = `level'[`_i']
-                    if "`_llab'" != "" & !missing(`_lnum') {
-                        local _lv : label `_llab' `_lnum'
-                    }
-                    else if !missing(`_lnum') {
-                        local _lv = strofreal(`_lnum')
-                    }
-                }
-            }
+            if "`level'" != "" mata: st_local("_lv", _s2c_text("`level'", `_i'))
             mata: st_local("_lv", _s2c_js(st_local("_lv")))
 
             * time() resolution (barrace)
@@ -433,6 +382,7 @@ program define sparkta2_chart, rclass
                 if missing(`_tm') continue
             }
 
+            if `_xv' < 0 local ++_neg
             if "`engine_type'" == "donut" {
                 if `_xv' < 0 local ++_dn_neg
                 else local _dn_sum = `_dn_sum' + `_xv'
@@ -500,7 +450,7 @@ program define sparkta2_chart, rclass
 
     if `_rows_written' == 0 {
         if `_ntabs' > 1 {
-            display as error `"sparkta2_chart: no rows to plot on dashtab() tab `_t' ("`macval(_dtlab_`_t')'") — check [if]/[in], missing values, and `dashtab'"'
+            display as error `"sparkta2_chart: no rows to plot on dashtab() tab `_t' ("`macval(_dtlab_`_t')'"); check [if]/[in], missing values, and `dashtab'"'
         }
         else {
             display as error "sparkta2_chart: no rows to plot (check [if]/[in], missing values, or required varname options)"
@@ -527,6 +477,30 @@ program define sparkta2_chart, rclass
         }
     }
     local _rows_total = `_rows_total' + `_rows_written'
+
+    * Notes on rows that the chart cannot show as they are
+    local _onwhere ""
+    if `_ntabs' > 1 local _onwhere " on tab `_t'"
+    if inlist("`type'", "bar2", "divbar", "barrace") {
+        mata: _s2c_rowcheck(st_local("rowjson_`_t'"), st_local("levelorder"), st_local("centerlevel"))
+        if `_ndup' {
+            local _keys "name()"
+            if "`over'"  != "" local _keys "`_keys', over()"
+            if "`level'" != "" local _keys "`_keys', level()"
+            if "`time'"  != "" local _keys "`_keys', time()"
+            display as text "  (note: `_ndup' rows repeat the same `_keys'`_onwhere'; one bar shows one row,"
+            display as text "   so collapse the data to one row per bar first)"
+        }
+        if `"`macval(_lostlev)'"' != "" {
+            display as text `"  (note: levelorder() leaves out `macval(_lostlev)'`_onwhere'; the chart does not draw it)"'
+        }
+        if `_badcenter' {
+            display as text `"  (note: centerlevel(`macval(centerlevel)') is not a level of `level'`_onwhere'; the default is used)"'
+        }
+    }
+    if `_neg' & inlist("`type'", "divbar", "barrace") {
+        display as text "  (note: `xvar' has `_neg' negative value(s)`_onwhere'; type(`type') draws no bar for them)"
+    }
 
     * Accumulate the per-tab pipe lists for the HTML writer.
     if `_t' == 1 {
@@ -573,7 +547,7 @@ program define sparkta2_chart, rclass
         tablabels(`"`macval(_tablabels)'"')                                 ///
         tabstyle("`dashtabstyle'")                                  ///
         tipjson("`tipjson'")                                        ///
-        export(`"`export'"') isoffline(`is_offline')                ///
+        export(`"`macval(export)'"') isoffline(`is_offline')                ///
         type("`engine_type'") scheme("`scheme'")                    ///
         title(`"`macval(title)'"') subtitle(`"`macval(subtitle)'"') ///
         note(`"`macval(note)'"')                                    ///
@@ -595,19 +569,19 @@ program define sparkta2_chart, rclass
 
     sparkta2_version
     display as text _n "[sparkta2 v`r(version)']  `type' chart written:"
-    display as text `"  {browse "`export'":`export'}"'
+    display as text `"  {browse "`macval(export)'":`macval(export)'}"'
     display as text "  Rows: `_rows_total'  Scheme: `scheme'"
     if `_ntabs' > 1 {
-        display as text `"  Tabs: `_ntabs' (`dashtab') — `macval(_tablabels)'"'
+        display as text `"  Tabs: `_ntabs' (`dashtab'): `macval(_tablabels)'"'
     }
 
-    return local export "`export'"
+    return local export `"`macval(export)'"'
     return local type   "`type'"
     return scalar n_rows = `_rows_total'
     return scalar n_tabs = `_ntabs'
 
     if "`noopen'" == "" {
-        sparkta2_open, file(`"`export'"')
+        sparkta2_open, file(`"`macval(export)'"')
     }
 end
 
@@ -648,17 +622,116 @@ string scalar _s2c_js(string scalar s)
     r = subinstr(r, char(36), _s2c_u(36))
     return(r)
 }
-// A number as JSON text: period decimal point, 7 significant digits for
-// values held at float precision and 15 otherwise, null when missing.
+// A number as JSON text: always a period decimal point, and null when
+// missing.  Seven significant digits are used if they give back the same
+// float-precision value, so a float 20.8 reads 20.8; otherwise 15 digits.
 string scalar _s2c_num(real scalar x)
 {
+    string scalar s
     if (x >= .) return("null")
-    if (x == floatround(x)) return(strtrim(strofreal(x, "%15.7g")))
+    s = strtrim(strofreal(x, "%15.7g"))
+    if (x == floatround(x)) {
+        if (floatround(strtoreal(s)) == x) return(s)
+    }
     return(strtrim(strofreal(x, "%24.15g")))
+}
+// A number as the text of a label, with enough digits to tell values apart.
+string scalar _s2c_lab(real scalar x)
+{
+    string scalar s
+    s = strofreal(x)
+    if (strtoreal(s) == x) return(s)
+    return(_s2c_num(x))
+}
+// Observation i of a variable as text: the string, the value label, or the
+// number.  A missing value is empty text.
+string scalar _s2c_text(string scalar var, real scalar i)
+{
+    real scalar   x
+    string scalar l, s
+    if (st_isstrvar(var)) return(_st_sdata(i, st_varindex(var)))
+    x = _st_data(i, st_varindex(var))
+    if (x >= .) return("")
+    l = st_varvaluelabel(var)
+    s = ""
+    if (l != "") {
+        if (st_vlexists(l)) s = st_vlmap(l, x)
+    }
+    return(s != "" ? s : _s2c_lab(x))
+}
+// Distinct nonmissing values of a numeric variable where sel is nonzero:
+// the values (hexadecimal, exact) in locals pfx1, ... and their text in
+// locals txt1, ...; the number of values in pfxn.
+void _s2c_nlevels(string scalar var, string scalar sel, string scalar pfx, string scalar txt)
+{
+    real colvector u
+    real scalar    i
+    string scalar  l, s
+    u = uniqrows(st_data(., var, sel))
+    if (rows(u)) u = select(u, u :< .)
+    l = st_varvaluelabel(var)
+    for (i = 1; i <= rows(u); i++) {
+        s = ""
+        if (l != "") {
+            if (st_vlexists(l)) s = st_vlmap(l, u[i])
+        }
+        st_local(pfx + strofreal(i), strtrim(strofreal(u[i], "%21x")))
+        st_local(txt + strofreal(i), s != "" ? s : _s2c_lab(u[i]))
+    }
+    st_local(pfx + "n", strofreal(rows(u)))
 }
 void _s2c_numl(string scalar mac, string scalar var, real scalar i)
 {
     st_local(mac, _s2c_num(_st_data(i, st_varindex(var))))
+}
+// Check the row file of one tab.  Locals of the caller: _ndup, the rows that
+// repeat an earlier name() x over() x level() x time(); _lostlev, the levels
+// in the data that levelorder() does not list; _badcenter, 1 if centerlevel()
+// matches no level.
+void _s2c_rowcheck(string scalar path, string scalar order, string scalar center)
+{
+    string colvector r, k, v
+    string rowvector o
+    real rowvector   c
+    real scalar      i, p
+    r = cat(path)
+    r = select(r, strpos(r, char(34) + "x" + char(34) + ":") :> 0)
+    k = v = J(rows(r), 1, "")
+    for (i = 1; i <= rows(r); i++) {
+        k[i] = substr(r[i], strpos(r[i], `","name":""'), .)
+        p = strpos(k[i], `","t__"')
+        if (p) k[i] = substr(k[i], 1, p - 1)
+        p = strpos(k[i], `","lev":""')
+        if (p) {
+            v[i] = substr(k[i], p + 8, .)
+            p = strpos(v[i], char(34))
+            v[i] = substr(v[i], 1, p - 1)
+        }
+    }
+    st_local("_ndup", strofreal(rows(k) - rows(uniqrows(k)), "%12.0f"))
+    st_local("_lostlev", "")
+    st_local("_badcenter", "0")
+    v = uniqrows(v)
+    o = v'
+    if (order != "") {
+        o = tokens(order, "|")
+        o = select(o, o :!= "|")
+        for (i = 1; i <= cols(o); i++) o[i] = _s2c_js(o[i])
+        k = J(0, 1, "")
+        for (i = 1; i <= rows(v); i++) {
+            if (v[i] != "" & !anyof(o, v[i])) k = k \ (char(34) + v[i] + char(34))
+        }
+        if (rows(k)) {
+            path = invtokens(k', ", ")
+            c = (60, 62, 38, 39, 96, 36)
+            for (i = 1; i <= 6; i++) path = subinstr(path, _s2c_u(c[i]), char(c[i]))
+            st_local("_lostlev", path)
+        }
+    }
+    if (center != "") {
+        o = strlower(strtrim(o))
+        if (!anyof(o, strlower(strtrim(_s2c_js(center))))) st_local("_badcenter", "1")
+    }
 }
 // Distinct non-empty values of a string variable over the rows where
 // sel is nonzero, sorted, into caller locals pfx1, pfx2, ... and pfxn.

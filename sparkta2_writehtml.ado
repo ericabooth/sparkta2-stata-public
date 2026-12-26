@@ -78,7 +78,7 @@ program define sparkta2_writehtml
     }
 
     tempname fh
-    quietly file open `fh' using `"`export'"', write text replace
+    quietly file open `fh' using `"`macval(export)'"', write text replace
 
 
     file write `fh' `"<!DOCTYPE html>"' _n
@@ -202,18 +202,18 @@ program define sparkta2_writehtml
     file write `fh' `"</style>"' _n
 
     if `isoffline' {
-        sparkta2_embedjs, fh(`fh') path("`d3path'")  outpath(`"`export'"')
-        sparkta2_embedjs, fh(`fh') path("`tcpath'")  outpath(`"`export'"')
+        sparkta2_embedjs, fh(`fh') path("`d3path'")  outpath(`"`macval(export)'"')
+        sparkta2_embedjs, fh(`fh') path("`tcpath'")  outpath(`"`macval(export)'"')
         if "`hxpath'" != "" {
-            sparkta2_embedjs, fh(`fh') path("`hxpath'") outpath(`"`export'"')
+            sparkta2_embedjs, fh(`fh') path("`hxpath'") outpath(`"`macval(export)'"')
         }
-        sparkta2_embedjs, fh(`fh') path("`engpath'") outpath(`"`export'"')
+        sparkta2_embedjs, fh(`fh') path("`engpath'") outpath(`"`macval(export)'"')
     }
     else {
         file write `fh' `"<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>"' _n
         file write `fh' `"<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>"' _n
         file write `fh' `"<script src="https://cdn.jsdelivr.net/npm/d3-hexbin@0.2.2/build/d3-hexbin.min.js"></script>"' _n
-        sparkta2_embedjs, fh(`fh') path("`engpath'") outpath(`"`export'"')
+        sparkta2_embedjs, fh(`fh') path("`engpath'") outpath(`"`macval(export)'"')
     }
 
     file write `fh' `"</head><body>"' _n
@@ -277,7 +277,7 @@ program define sparkta2_writehtml
         if "`_tkey`_t''" == "" {
             local _tkey`_t' "g`_t'"
             file write `fh' `"window.__SPARKTA2_TOPOS__["g`_t'"] ="' _n
-            sparkta2_appendfile, fh(`fh') path("`_ttopo`_t''") outpath(`"`export'"')
+            sparkta2_appendfile, fh(`fh') path("`_ttopo`_t''") outpath(`"`macval(export)'"')
             file write `fh' _n `";"' _n
         }
     }
@@ -310,10 +310,10 @@ program define sparkta2_writehtml
         file write `fh' `""bins":`bins',"width":`width',"height":`height'"' _n
         file write `fh' `"},"' _n
         file write `fh' `""controls":"' _n
-        sparkta2_appendfile, fh(`fh') path("`_tmeta`_t''") outpath(`"`export'"')
+        sparkta2_appendfile, fh(`fh') path("`_tmeta`_t''") outpath(`"`macval(export)'"')
         file write `fh' `","' _n
         file write `fh' `""data":["' _n
-        sparkta2_appendfile, fh(`fh') path("`_trow`_t''") outpath(`"`export'"')
+        sparkta2_appendfile, fh(`fh') path("`_trow`_t''") outpath(`"`macval(export)'"')
         file write `fh' `"]}}"' _n
     }
     file write `fh' _n `"];"' _n

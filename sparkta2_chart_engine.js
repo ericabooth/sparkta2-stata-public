@@ -1,4 +1,4 @@
-/* sparkta2-engine 0.8.17 -- sparkta2_findfile reads this line; it must match the ado version */
+/* sparkta2-engine 0.8.18 -- sparkta2_findfile reads this line; it must match the ado version */
 /* sparkta2_chart_engine.js -- D3 v7 engine for native (non-map) sparkta2 chart types.
    Builds on:
      https://observablehq.com/@d3/bar-chart-race
@@ -59,6 +59,8 @@
     var n = +v;
     if (Math.abs(n) >= 1000)       return d3.format(",.0f")(n);
     if (Math.abs(n) >= 1)          return d3.format(",.1f")(n);
+    // below .01 two decimals would read 0.00, so show two significant digits
+    if (n !== 0 && Math.abs(n) < 0.01) return d3.format(".2~r")(n);
     return d3.format(".2f")(n);
   }
   function fmtPct(v) {
@@ -76,7 +78,7 @@
     // Decide per tick, not per domain: a decimal-year axis has a fractional
     // domain but d3 still picks whole-number ticks, and those must read 2022.
     return function (v) {
-      return (Math.abs((+v) % 1) < 1e-9) ? d3.format("d")(+v) : d3.format(".2~f")(+v);
+      return (Math.abs((+v) % 1) < 1e-9) ? d3.format("d")(+v) : d3.format(".6~r")(+v);
     };
   }
   function luminance(hex) {
@@ -140,15 +142,6 @@
     if (CAT_SCHEMES[name]) return catPalette(CAT_SCHEMES[name], Math.max(k, CAT_SCHEMES[name].length));
     return d3.schemeBlues[k] || d3.quantize(function (t) { return d3.interpolateBlues(lo + (1 - lo) * t); }, k);
   }
-  function divScheme(name, k) {
-    k = k || 9;
-    if (name === "brbg")   return d3.range(k).map(function (i) { return d3.interpolateBrBG(i / (k - 1)); });
-    if (name === "puor")   return d3.range(k).map(function (i) { return d3.interpolatePuOr(i / (k - 1)); });
-    if (name === "rdylbu") return d3.range(k).map(function (i) { return d3.interpolateRdYlBu(i / (k - 1)); });
-    if (name === "rdylgn") return d3.range(k).map(function (i) { return d3.interpolateRdYlGn(i / (k - 1)); });
-    return d3.range(k).map(function (i) { return d3.interpolateRdBu(1 - i / (k - 1)); });
-  }
-
   // ---- Main render -----------------------------------------------------
   function render(cfg) {
     // Re-entrancy: kill whatever the previous render left running before
@@ -547,7 +540,7 @@
         .on("mousemove", function (ev, d) {
           var pct = total ? (100 * d.value / total) : 0;
           var lines = [
-            "<strong>" + esc(d.data.name || "Slice") + "</strong>",
+            "<strong>" + esc(d.data.__cat || "Slice") + "</strong>",
             "Value: " + fmt(d.value) + " (" + fmtPct(pct) + ")"
           ];
           appendTipvars(d.data, lines);
@@ -571,7 +564,7 @@
             d3.select(this)
               .style("fill", fill)
               .append("tspan").attr("x", 0).attr("dy", "-.3em")
-              .style("font-weight", 600).text(d.data.name || "");
+              .style("font-weight", 600).text(d.data.__cat || "");
             d3.select(this).append("tspan").attr("x", 0).attr("dy", "1.1em")
               .style("font-size", "10px").text(d3.format(".0f")(pct) + "%");
           });
@@ -828,8 +821,9 @@
 
         // Reshape long -> wide for d3.stack
         var byCat = {};
-        cats.forEach(function (c) { byCat[c] = { name: c }; groups.forEach(function (gN) { byCat[c][gN] = 0; }); });
-        data.forEach(function (d) { byCat[d.name][d.g] = +d.x; });
+        cats.forEach(function (c) { byCat[c] = { __cat: c }; groups.forEach(function (gN) { byCat[c][gN] = 0; }); });
+        var rowOf = {};   // the data row behind each segment, for tooltipvars()
+        data.forEach(function (d) { byCat[d.name][d.g] = +d.x; rowOf[d.name + "||" + d.g] = d; });
         var wide = cats.map(function (c) { return byCat[c]; });
 
         if (normalize) {
@@ -865,7 +859,7 @@
               .attr("class", "series").attr("fill", function (d) { return color(d.key); });
             entered = grp.selectAll("rect").data(function (d) { return d.map(function (v) { v.key = d.key; return v; }); })
               .enter().append("rect").attr("class", "bar")
-                .attr("y", function (d) { return yScale2(d.data.name); })
+                .attr("y", function (d) { return yScale2(d.data.__cat); })
                 .attr("height", yScale2.bandwidth())
                 .attr("x", function (d) { return xScale2(d[0]); })
                 .attr("width", function (d) { return xScale2(d[1]) - xScale2(d[0]); });
@@ -881,7 +875,7 @@
                   if (xScale2(v[1]) - xScale2(v[0]) < 30) return;
                   g.append("text").attr("class", "label")
                     .attr("x", (xScale2(v[0]) + xScale2(v[1])) / 2)
-                    .attr("y", yScale2(v.data.name) + yScale2.bandwidth() / 2)
+                    .attr("y", yScale2(v.data.__cat) + yScale2.bandwidth() / 2)
                     .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
                     .style("fill", labelFill(color(s.key)))
                     .style("pointer-events", "none")
@@ -890,8 +884,9 @@
               });
             }
             entered.on("mousemove", function (ev, d) {
-              var lines = ["<strong>" + esc(d.data.name) + "</strong>",
+              var lines = ["<strong>" + esc(d.data.__cat) + "</strong>",
                            esc(d.key) + ": " + (normalize ? fmtPct(d.data[d.key]) : fmt(d.data[d.key]))];
+              if (rowOf[d.data.__cat + "||" + d.key]) appendTipvars(rowOf[d.data.__cat + "||" + d.key], lines);
               showTip(lines.join("<br/>"), ev);
             }).on("mouseleave", hideTip);
           } else {
@@ -906,7 +901,7 @@
               .attr("class", "series").attr("fill", function (d) { return color(d.key); });
             entered = grp2.selectAll("rect").data(function (d) { return d.map(function (v) { v.key = d.key; return v; }); })
               .enter().append("rect").attr("class", "bar")
-                .attr("x", function (d) { return xScale3(d.data.name); })
+                .attr("x", function (d) { return xScale3(d.data.__cat); })
                 .attr("width", xScale3.bandwidth())
                 .attr("y", function (d) { return yScale3(d[1]); })
                 .attr("height", function (d) { return yScale3(d[0]) - yScale3(d[1]); });
@@ -921,7 +916,7 @@
                 s.forEach(function (v) {
                   if (yScale3(v[0]) - yScale3(v[1]) < 16) return;
                   g.append("text").attr("class", "label")
-                    .attr("x", xScale3(v.data.name) + xScale3.bandwidth() / 2)
+                    .attr("x", xScale3(v.data.__cat) + xScale3.bandwidth() / 2)
                     .attr("y", (yScale3(v[0]) + yScale3(v[1])) / 2)
                     .attr("text-anchor", "middle").attr("dominant-baseline", "middle")
                     .style("fill", labelFill(color(s.key)))
@@ -931,8 +926,9 @@
               });
             }
             entered.on("mousemove", function (ev, d) {
-              var lines = ["<strong>" + esc(d.data.name) + "</strong>",
+              var lines = ["<strong>" + esc(d.data.__cat) + "</strong>",
                            esc(d.key) + ": " + (normalize ? fmtPct(d.data[d.key]) : fmt(d.data[d.key]))];
+              if (rowOf[d.data.__cat + "||" + d.key]) appendTipvars(rowOf[d.data.__cat + "||" + d.key], lines);
               showTip(lines.join("<br/>"), ev);
             }).on("mouseleave", hideTip);
           }
@@ -1026,13 +1022,6 @@
     // -----------------------------------------------------------------
     function renderLine() {
       svg.selectAll("*").remove();
-      // bottom/left carry the axis titles added below, so they are deeper
-      // than the tick labels alone would need.
-      var margin = { top: 24, right: 24, bottom: 64, left: 78 };
-      var iw = W - margin.left - margin.right;
-      var ih = H - margin.top  - margin.bottom;
-      var g = svg.append("g").attr("transform", "translate(" + margin.left + "," + margin.top + ")");
-
       var hasSeries = !!meta.over;
       var bySeries = {};
       if (hasSeries) {
@@ -1050,12 +1039,45 @@
       var seriesKeys = Object.keys(bySeries);
 
       var palette = seqScheme(meta.scheme || "blues", Math.max(3, seriesKeys.length));
+      // The light end of a one-hue scheme is close to white, where a line
+      // cannot be seen, so its two lightest colors are left out.
+      if (/^(blues|reds|greens|oranges|purples|greys)$/.test(meta.scheme || "blues")) {
+        palette = seriesKeys.length === 1 ? [seqScheme(meta.scheme || "blues", 9)[6]]
+          : seqScheme(meta.scheme || "blues", Math.max(3, seriesKeys.length) + 2).slice(2);
+      }
       if (palette.length < seriesKeys.length) {
         palette = d3.range(seriesKeys.length).map(function (i) {
           return d3.interpolateRgb(palette[0], palette[palette.length - 1])(i / Math.max(1, seriesKeys.length - 1));
         });
       }
       var color = d3.scaleOrdinal().domain(seriesKeys).range(palette);
+
+      // The legend comes first: its items are spaced by the length of their
+      // names and wrap onto more rows, and the plot starts below them.
+      var legendRowsL = 1;
+      if (hasSeries) {
+        var lg3 = svg.append("g").attr("class", "legend")
+          .attr("transform", "translate(86,6)");
+        var legXL = 0;
+        seriesKeys.forEach(function (k) {
+          var row = lg3.append("g");
+          row.append("rect").attr("width", 12).attr("height", 12).attr("fill", color(k)).attr("rx", 2);
+          var t = row.append("text").attr("x", 18).attr("y", 10).text(k);
+          var bbox;
+          try { bbox = t.node().getBBox(); } catch (e) { bbox = { width: String(k).length * 6 }; }
+          var itemW = Math.max(110, 18 + bbox.width + 18);
+          if (legXL > 0 && legXL + 18 + bbox.width > W - 110) { legXL = 0; legendRowsL++; }
+          row.attr("transform", "translate(" + legXL + "," + (16 * (legendRowsL - 1)) + ")");
+          legXL += itemW;
+        });
+      }
+
+      // bottom/left carry the axis titles added below, so they are deeper
+      // than the tick labels alone would need.
+      var margin = { top: 24 + 16 * (legendRowsL - 1), right: 24, bottom: 64, left: 78 };
+      var iw = W - margin.left - margin.right;
+      var ih = H - margin.top  - margin.bottom;
+      var g = svg.append("g").attr("transform", "translate(" + margin.left + "," + margin.top + ")");
 
       var xs = d3.scaleLinear()
         .domain(d3.extent(data, function (d) { return +d.y; }))
@@ -1148,16 +1170,6 @@
           }).on("mouseleave", hideTip);
       });
 
-      if (hasSeries) {
-        var lg3 = svg.append("g").attr("class", "legend")
-          .attr("transform", "translate(" + (margin.left + 8) + "," + 6 + ")");
-        seriesKeys.forEach(function (k, i) {
-          var row = lg3.append("g").attr("transform", "translate(" + (i * 110) + ",0)");
-          row.append("rect").attr("width", 12).attr("height", 12).attr("fill", color(k)).attr("rx", 2);
-          row.append("text").attr("x", 18).attr("y", 10).text(k);
-        });
-      }
-
       // Entry animation: dots fade in.  The lines themselves are always
       // visible -- a stroke-dasharray reveal looks slick on simple charts
       // but interacts poorly with d3 transitions that need numeric
@@ -1223,11 +1235,15 @@
         else         posLevels.push(lv);
       });
       // Build color map
-      var divPalNeg = d3.range(Math.max(1, negLevels.length)).map(function (i, _, arr) {
-        return d3.interpolateRdBu(0.05 + 0.35 * (negLevels.length === 1 ? 0.5 : i / (negLevels.length - 1)));
+      // The scheme's first end colors the negative side, its other end the
+      // positive side (red and blue in rdbu, the default).
+      var divInterpD = { brbg: d3.interpolateBrBG, puor: d3.interpolatePuOr, rdylbu: d3.interpolateRdYlBu,
+                         rdylgn: d3.interpolateRdYlGn }[(meta.scheme || "").toLowerCase()] || d3.interpolateRdBu;
+      var divPalNeg = d3.range(Math.max(1, negLevels.length)).map(function (i) {
+        return divInterpD(0.05 + 0.35 * (negLevels.length === 1 ? 0.5 : i / (negLevels.length - 1)));
       });
       var divPalPos = d3.range(Math.max(1, posLevels.length)).map(function (i) {
-        return d3.interpolateRdBu(0.6 + 0.35 * (posLevels.length === 1 ? 0.5 : i / (posLevels.length - 1)));
+        return divInterpD(0.6 + 0.35 * (posLevels.length === 1 ? 0.5 : i / (posLevels.length - 1)));
       });
       var colorMap = {};
       negLevels.forEach(function (lv, i) { colorMap[lv] = divPalNeg[i]; });
@@ -1236,8 +1252,9 @@
 
       // Reshape to wide per item: { item: { level: share } }
       var byItem = {};
-      items.forEach(function (it) { byItem[it] = { name: it }; levels.forEach(function (lv) { byItem[it][lv] = 0; }); });
-      data.forEach(function (d) { byItem[d.name][d.lev] = +d.x; });
+      items.forEach(function (it) { byItem[it] = {}; levels.forEach(function (lv) { byItem[it][lv] = 0; }); });
+      var segRow = {};   // the data row behind each segment, for tooltipvars()
+      data.forEach(function (d) { byItem[d.name][d.lev] = +d.x; segRow[d.name + "||" + d.lev] = d; });
 
       // For each item, compute left-offset (negative side total + half of center)
       var maxAbs = 0;
@@ -1292,6 +1309,7 @@
               "<strong>" + esc(d.item) + "</strong>",
               esc(d.level) + ": " + fmtPct(d.value)
             ];
+            appendTipvars(segRow[d.item + "||" + d.level], lines);
             showTip(lines.join("<br/>"), ev);
           }).on("mouseleave", hideTip);
 
@@ -1482,7 +1500,7 @@
       var allCats = [];
       data.forEach(function (d) { if (allCats.indexOf(d.name) < 0) allCats.push(d.name); });
 
-      var topN = Math.max(3, +meta.top || 12);
+      var topN = Math.max(1, +meta.top || 12);
 
       // Color palette: stable per category by hash-pick from a sequential.
       var pal = seqScheme(meta.scheme || "tableau10", Math.max(10, allCats.length));
@@ -1498,8 +1516,11 @@
 
       // Pre-compute per-frame ranking
       function rankAt(t) {
-        return allCats.map(function (c) {
-          return { name: c, value: byCatTime[c + "||" + t] || 0 };
+        // a category without a value at this time has no bar in the frame
+        return allCats.filter(function (c) {
+          return Number.isFinite(byCatTime[c + "||" + t]);
+        }).map(function (c) {
+          return { name: c, value: byCatTime[c + "||" + t] };
         }).sort(function (a, b) { return b.value - a.value; }).slice(0, topN);
       }
       var frames = times.map(function (t) { return { t: t, rows: rankAt(t) }; });
@@ -1535,7 +1556,7 @@
           .attr("x", 0)
           .attr("y", function (d) { return yScale(d.name); })
           .attr("height", yScale.bandwidth())
-          .attr("width", function (d) { return xScale(d.value); });
+          .attr("width", function (d) { return Math.max(0, xScale(d.value)); });
 
         // LABEL (category name on left)
         var lsel = labels.selectAll("text.cat").data(frame.rows, function (d) { return d.name; });
@@ -1556,11 +1577,11 @@
         var vent = vsel.enter().append("text").attr("class", "val label")
           .attr("dominant-baseline", "middle")
           .attr("text-anchor", "start")
-          .attr("x", function (d) { return xScale(d.value) + 4; })
+          .attr("x", function (d) { return Math.max(0, xScale(d.value)) + 4; })
           .attr("y", function (d) { return yScale(d.name) + yScale.bandwidth()/2; })
           .text(function (d) { return fmt(d.value); });
         vent.merge(vsel).transition().duration(duration).ease(d3.easeLinear)
-          .attr("x", function (d) { return xScale(d.value) + 4; })
+          .attr("x", function (d) { return Math.max(0, xScale(d.value)) + 4; })
           .attr("y", function (d) { return yScale(d.name) + yScale.bandwidth()/2; })
           .tween("text", function (d) {
             var i = d3.interpolateNumber(+this.textContent.replace(/[^0-9.\-]/g, "") || 0, d.value);

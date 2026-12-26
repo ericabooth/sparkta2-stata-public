@@ -1,4 +1,4 @@
-*! sparkta2 v0.8.17  2026-12-25
+*! sparkta2 v0.8.18  2026-12-27
 *! sparkta2: interactive D3 maps and charts; passes other chart types to sparkta
 *
 * The version history is in help sparkta2 and in the README on GitHub.
@@ -13,7 +13,8 @@
 *   Map:   sparkta2_map.ado, sparkta2_writehtml.ado, sparkta2_engine.js
 *   Chart: sparkta2_chart.ado, sparkta2_chart_writehtml.ado, sparkta2_chart_engine.js
 *   Shared: sparkta2_version.ado, sparkta2_findfile.ado, sparkta2_embedjs.ado,
-*           sparkta2_streamfile.ado, sparkta2_appendfile.ado, sparkta2_open.ado
+*           sparkta2_streamfile.ado, sparkta2_appendfile.ado, sparkta2_open.ado,
+*           sparkta2_checkexport.ado
 *   Several pages in one: sparkta2_dashboard.ado
 *
 * Iframe height: every page that sparkta2 draws itself sends its parent page a
@@ -118,7 +119,7 @@ program define sparkta2
     if "`type'" == "donut" & (`_sk_donut' | (`"`over'"' != "" & `"`name'"' == "")) local _to_sparkta 1
     local _dashtab `"`dashtab'"'
     local _hasid = (`"`id'"' != "")
-    local _export  `"`export'"'
+    local _export  `"`macval(export)'"'
     local options `"`macval(_useropts)'"'
 
     if "`type'" != "" & `: list type in _map_types' {
@@ -160,17 +161,24 @@ program define sparkta2
 
     * Hand sparkta an absolute export() path: older sparkta resolved a
     * relative path against its Java runtime folder, not the working folder.
-    if `"`_export'"' != "" {
-        local _e `"`_export'"'
-        local _c1 = substr(`"`_e'"', 1, 1)
-        local _abs = inlist(`"`_c1'"', "/", "\") | substr(`"`_e'"', 2, 1) == ":"
+    if `"`macval(_export)'"' != "" {
+        local _e `"`macval(_export)'"'
+        * a leading ~ means the home folder
+        if inlist(substr(`"`macval(_e)'"', 1, 2), "~", "~/", "~\") {
+            if "`c(os)'" == "Windows" local _home : environment USERPROFILE
+            else                      local _home : environment HOME
+            local _e = `"`_home'"' + substr(`"`macval(_e)'"', 2, .)
+        }
+        sparkta2_checkexport, export(`"`macval(_e)'"')
+        local _c1 = substr(`"`macval(_e)'"', 1, 1)
+        local _abs = inlist(`"`_c1'"', "/", "\") | substr(`"`macval(_e)'"', 2, 1) == ":"
         if !`_abs' {
             local _e `"`c(pwd)'/`macval(_e)'"'
         }
         * Take only export() out; every other option goes on to sparkta.
         local 0 `", `macval(_useropts)'"'
         syntax [, EXPort(string) *]
-        local options `"`macval(options)' export(`"`_e'"')"'
+        local options `"`macval(options)' export(`"`macval(_e)'"')"'
     }
 
     * Write the call in the syntax the installed sparkta expects.
