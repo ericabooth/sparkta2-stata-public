@@ -1,7 +1,14 @@
 #!/usr/bin/env python3
-"""Build texas_districts.geojson from the NCES EDGE SY24-25 shapefile.
+"""Build texas_districts.geojson from an NCES EDGE school-district shapefile.
 
 Output: texas_districts.geojson next to this script.
+
+The bundled texas_districts.geojson is, since 2026-12-23, the NCES EDGE SY2025-26
+build (EDGE_SCHOOLDISTRICT_TL26_SY2526.shp): 1,018 districts. It was made with a
+later version of this script that also keeps the largest ring of a district whose
+every ring is below MIN_AREA. This script drops such a district. On the SY2025-26
+shapefile it writes 1,017 districts and leaves out Boys Ranch ISD (4811040). The
+earlier bundled file (SY2024-25) had 1,016 districts.
 
 Key correctness notes (learned the hard way):
   - d3-geo uses ESRI/shapefile winding convention for outer rings:
@@ -15,8 +22,8 @@ Key correctness notes (learned the hard way):
     group them into the same GeoJSON polygon.
 
 Run (the shapefile is the NCES EDGE school-district boundary file,
-EDGE_SCHOOLDISTRICT_TL25_SY2425.shp, downloadable from nces.ed.gov/programs/edge):
-  python3 build_texas_districts_geojson.py /path/to/EDGE_SCHOOLDISTRICT_TL25_SY2425.shp
+EDGE_SCHOOLDISTRICT_TL26_SY2526.shp, downloadable from nces.ed.gov/programs/edge):
+  python3 build_texas_districts_geojson.py /path/to/EDGE_SCHOOLDISTRICT_TL26_SY2526.shp
 or set SPARKTA2_NCES_SHP to that path.
 """
 import shapefile, json, math, os, sys

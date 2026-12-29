@@ -1,4 +1,4 @@
-/* sparkta2-engine 0.8.18 -- sparkta2_findfile reads this line; it must match the ado version */
+/* sparkta2-engine 0.8.19 -- sparkta2_findfile reads this line; it must match the ado version */
 /* sparkta2_engine.js -- D3 choropleth + bivariate + hexbin + points map engine
    Builds on:
      https://observablehq.com/@d3/bivariate-choropleth
@@ -31,6 +31,8 @@
      - Classification control (classes: quantile|jenks|equal|std, or
        explicit breaks) for choropleth/bivariate/hexbin scales
      - Miles scale bar (follows the zoom) and north arrow
+     - Sequential legend: the zero key sits right under the color classes,
+       and nodatalabel() adds a "No data" key (opt-in)
 */
 (function () {
   "use strict";
@@ -359,6 +361,16 @@
         if (nm.indexOf(state.search) < 0) return false;
       }
       return true;
+    }
+
+    // true while a filter, slider or search narrows the map (then a pale shape is "filtered out", not "no data")
+    function filtersActive() {
+      for (var k in state.filters) if (state.filters[k] !== "__all__") return true;
+      if (state.search) return true;
+      return ctrl.sliders.some(function (c) {
+        var r = state.sliders[c.var];
+        return r && (r[0] > c.min || r[1] < c.max);
+      });
     }
 
     function buildPalette(modeForPanel) {
@@ -1319,11 +1331,10 @@
         }
       }
       else if (palette.mode === "x" || palette.mode === "y") {
-        drawSeqLegend(panel, palette.scale, palette.varLabel);
-        if (meta.zeroneutral) {   // below the last class
-          var nCls = palette.scale.range().length;
-          drawZeroCapacityKey(panel, 20 + nCls * Math.max(14, Math.min(20, Math.round((panel.h - 60) / nCls))));
-        }
+        // keys go right under the colour classes (the zero key used to sit at a fixed y = 160, leaving a gap)
+        var yKey = drawSeqLegend(panel, palette.scale, palette.varLabel) + 8;
+        if (meta.zeroneutral) { drawZeroCapacityKey(panel, yKey); yKey += 18; }
+        drawNoDataKey(panel, yKey, palette);
       }
       else if (palette.mode === "diff") {
         var title = palette.comparable
@@ -1337,12 +1348,15 @@
     }
 
     function drawSeqLegend(panel, scale, label) {
-      if (!scale || !scale.range) return;
+      if (!scale || !scale.range) return 0;
       panel.gLegend.append("text").attr("x", 0).attr("y", -8)
         .attr("font-weight", 600).text(label);
       var colors = scale.range();
       var quantiles = scale.quantiles ? scale.quantiles() : [];
       var bw = 20, bh = Math.max(14, Math.min(20, Math.round((panel.h - 60) / colors.length)));
+      if (meta.nodatalabel) {   // in a short panel, leave room for the keys under the classes
+        bh = Math.max(9, Math.min(bh, Math.floor((panel.h - 36 - (meta.zeroneutral ? 36 : 18)) / colors.length)));
+      }
       colors.forEach(function (c, i) {
         panel.gLegend.append("rect")
           .attr("x", 0).attr("y", i * bh)
@@ -1354,6 +1368,36 @@
         else lbl = fmt(quantiles[i - 1]) + " – " + fmt(quantiles[i]);
         panel.gLegend.append("text").attr("x", bw + 6).attr("y", i * bh + bh / 2 + 4).text(lbl);
       });
+      return colors.length * bh;
+    }
+
+    // "No data" key: drawn when the panel shows a shape or point whose value is missing (grey) or, with no filter,
+    // slider or search active, a shape with no data row (class "dim").  It counts from the data, not from the fill,
+    // because scheme(greys) has #ccc as a class color.  Opt-in: the label is nodatalabel(); without it no key is drawn.
+    function drawNoDataKey(panel, y, palette) {
+      var lbl = meta.nodatalabel;
+      if (!lbl) return;
+      var v = palette.mode === "x" ? palette.xVar : palette.yVar;
+      var nGrey = 0, nDim = 0;
+      function count(row) {
+        if (!row) { if (!filtersActive()) nDim++; }
+        else if (passes(row) && !Number.isFinite(num(row[v]))) nGrey++;
+      }
+      if (renderType === "points") {
+        panel.gPts.selectAll("circle").each(function (p) { count(p.row); });
+      } else {
+        panel.gMap.selectAll("path.region").each(function (d) { count(index.get(padId(d.id, idwidth))); });
+      }
+      if (!nGrey && !nDim) return;
+      panel.gLegend.append("rect")
+        .attr("x", 0).attr("y", y).attr("width", 20).attr("height", 14)
+        .attr("fill", nGrey ? "#ccc" : "#f1f5f9")
+        .attr("stroke", "#94a3b8").attr("stroke-width", 0.5);
+      // a label too long for the margin ends in "…" and shows its full text on hover
+      var full = String(lbl), n = full.length, s = full, maxLen = panel.margin.right - 40;
+      while (n > 1 && legendLength(s) > maxLen) s = full.slice(0, --n).trim() + "…";
+      var t = panel.gLegend.append("text").attr("x", 26).attr("y", y + 11).text(s);
+      if (n < full.length) t.append("title").text(full);
     }
 
     function drawZeroCapacityKey(panel, y) {

@@ -61,8 +61,8 @@ st_local("nid", strofreal(rows(ids)))
 st_sstore(., "leaid", ids)
 end
 local ++ntest
-if `nid' != 1016 {
-    display as error "FAIL setup: expected 1016 district ids, read `nid'"
+if `nid' != 1018 {
+    display as error "FAIL setup: expected 1018 district ids, read `nid'"
     local ++nfail
 }
 gen value = mod(_n, 17)

@@ -1,4 +1,4 @@
-*! sparkta2_writehtml v0.8.11  2026-11-09
+*! sparkta2_writehtml v0.8.19  2026-12-27
 *! sparkta2_writehtml: writes the HTML page of a sparkta2 map
 *
 * The page always carries window.__SPARKTA2_TOPOS__ (distinct geographies,
@@ -10,9 +10,10 @@
 * The program also writes the CSS of the dashtab bar (tabs | buttons), the
 * Layers checkboxes, the map and overlay labels, the Export menu, the data
 * table, and the print stylesheet, and it puts the projection, rotate,
-* parallels, and center options into the meta JSON for the engine.  Page
-* colors are neutral; the house colors and Montserrat are written only with
-* tx2036style.  Title, subtitle, and note are HTML-escaped; meta strings are
+* parallels, and center options and the nodatalabel() text into the meta
+* JSON for the engine.  Page colors are neutral; the house colors and
+* Montserrat are written only with tx2036style.  Title, subtitle, and note
+* are HTML-escaped; meta strings are
 * JSON-escaped.
 program define sparkta2_writehtml
     version 17.0
@@ -37,7 +38,7 @@ program define sparkta2_writehtml
          LATvar(string) LONvar(string)                                      ///
          ISDATAtable(integer 0) ISANImate(integer 0)                        ///
          ISTX2036style(integer 0) DOWNLOADPos(string)                       ///
-         ZERONeutral(integer 0) ZEROLabel(string)                           ///
+         ZERONeutral(integer 0) ZEROLabel(string) NODATALabel(string)       ///
          PROJection(string) ROTATestr(string)                               ///
          PARALLELSstr(string) CENTERstr(string)                             ///
          CLASSes(string) BREAKSSTR(string)                                  ///
@@ -299,6 +300,8 @@ program define sparkta2_writehtml
         mata: st_local("_zl", _s2wh_js(st_local("zerolabel")))
         file write `fh' `""tx2036style":`istx2036style',"downloadpos":"`downloadpos'","' _n
         file write `fh' `""zeroneutral":`zeroneutral',"zerolabel":"`_zl'","' _n
+        mata: st_local("_ndl", _s2wh_js(st_local("nodatalabel")))
+        file write `fh' `""nodatalabel":"`_ndl'","' _n
         file write `fh' `""projection":"`projection'","rotate":"`rotatestr'","parallels":"`parallelsstr'","center":"`centerstr'","' _n
         file write `fh' `""classes":"`classes'","breaksstr":"`breaksstr'","scalebar":`isscalebar',"northarrow":`isnortharrow',"' _n
         file write `fh' `""basemapcolor":"`basemapcolor'","basemapwidth":`basemapwidthstr',"' _n

@@ -7,7 +7,7 @@ d map or chart built from the data in memory.  Choropleth, bivariate (two-variab
 d difference, hexbin, point, and basemap-backed maps, plus donut, bar,
 d divergent-bar, line, and bar-race charts.  Two Texas geographies ship with
 d the package: 254 counties (with US states and nation as backdrop layers) and
-d 1,016 NCES EDGE SY2024-25 school districts; the engine also accepts any
+d 1,018 NCES EDGE SY2025-26 school districts; the engine also accepts any
 d TopoJSON or GeoJSON FeatureCollection you supply.  Chart types sparkta2 does
 d not cover are forwarded to sparkta (Fahad Mirza), installed separately.
 d Neutral default colors and fonts.
@@ -29,8 +29,10 @@ d or chart call sparkta2_findfile looks for them on the adopath and, if any
 d are missing, downloads them from this repository into sysdir
 d PLUS/s/sparkta2/ and reuses the cached copies afterwards.  After an
 d upgrade it replaces the two engine .js files with those of the installed
-d version.  Override the source by setting global sparkta2_remote_base
-d before the first call.  To place the files yourself instead, run:
+d version, and downloads again a map file that an earlier release had
+d downloaded there.  Override the source by setting global
+d sparkta2_remote_base before the first call.  To place the files yourself
+d instead, run:
 d net get sparkta2, from(<this URL>)
 d
 d Requires: Stata 17.0 or newer
@@ -38,7 +40,7 @@ d
 d Author: Eric A. Booth, Sr Researcher, Texas 2036
 d Support: eric.a.booth@gmail.com
 d
-d Distribution-Date: 20261227
+d Distribution-Date: 20261228
 d
 f sparkta2.ado
 f sparkta2_appendfile.ado

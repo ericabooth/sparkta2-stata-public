@@ -1,4 +1,4 @@
-*! sparkta2_findfile v0.6.0  2026-11-10
+*! sparkta2_findfile v0.7.0  2026-12-27
 *! sparkta2_findfile: finds the engine and map files, and downloads missing ones
 *
 * Stata's `net install' copies only recognised extensions, so the .js,
@@ -15,6 +15,21 @@
 * not the .js files.  An engine that does not match is replaced by a current
 * copy in PLUS/s/sparkta2/ (downloaded if needed).  If no current copy can be
 * had, the one found is used and a note says so.
+*
+* A map file (such as texas_districts.geojson) that this program downloaded
+* into PLUS/s/sparkta2/ gets a stamp file next to it, named after it with
+* .version added, that holds the release that downloaded it and the file's
+* checksum.  When the map file in use is that cached copy and its stamp names
+* another release, the file is downloaded once more and the cached copy
+* replaced, so
+* a new map file reaches users after an upgrade (v0.7.0, sparkta2 0.8.19).
+* A file without a stamp is replaced only if it is the 1,016-district file
+* that earlier releases downloaded.  Any other file in that folder is the
+* user's own and stays as it is, as does a stamped file whose checksum has
+* changed.  If the download fails or does not look like JSON, the cached copy is used,
+* a note says so, and the next map tries again.  A map file found anywhere
+* else (the current folder, the adopath, PERSONAL/sparkta2/) is never
+* replaced.
 *
 * The global sparkta2_remote_base sets another download source (a URL or a
 * folder, with a slash at the end).
@@ -101,6 +116,10 @@ program define sparkta2_findfile, rclass
         local key = substr("`pair'", 1, strpos("`pair'", ":") - 1)
         if "``key'path'" == "" local anymiss 1
     }
+    sparkta2_version
+    local adover "`r(version)'"
+    local cache "`plus's/sparkta2/"
+    local geofetched 0
     if `anymiss' {
         local dest "`plus's/sparkta2/"
         capture mkdir "`plus's"
@@ -111,6 +130,8 @@ program define sparkta2_findfile, rclass
                 capture copy "`remote_base'`cand'" "`dest'`cand'", replace
                 if !_rc {
                     local topopath "`dest'`cand'"
+                    local geofetched 1
+                    sparkta2_ff_stamp "`dest'`cand'.version" "`adover'"
                     continue, break
                 }
             }
@@ -131,13 +152,59 @@ program define sparkta2_findfile, rclass
         }
     }
 
+    * Geo refresh.  A geo file that sparkta2 fetched into its own cache under
+    * an earlier release is fetched again once after the version changes.
+    * The stamp <file>.version next to the cache copy names the release that
+    * fetched it and the file's checksum.  Releases before 0.8.19 wrote no
+    * stamp; their district file is known by its checksum.  Users may keep
+    * their own map files in the cache folder, so any other file there is left
+    * alone.  Only the cache copy is ever replaced: a geo file found on the adopath (the working
+    * folder included) or in PERSONAL/sparkta2/ is left alone.
+    if `wantmap' & "`topopath'" != "" & !`geofetched' {
+        local geoname ""
+        foreach cand in "`topofile_a'" "`topofile_b'" {
+            if `"`topopath'"' == `"`cache'`cand'"' local geoname "`cand'"
+        }
+        if "`geoname'" != "" {
+            mata: sparkta2_ff_readstamp(st_local("cache") + st_local("geoname") + ".version", "gstamp")
+            local ours 0
+            if "`gstamp'" != "`adover'" {
+                quietly checksum "`cache'`geoname'"
+                local gsum "`r(checksum)' `r(filelen)'"
+                mata: sparkta2_ff_readstamp(st_local("cache") + st_local("geoname") + ".version", "gwas", 2)
+                if "`gstamp'" != "" local ours = ("`gwas'" == "" | "`gwas'" == "`gsum'")
+                else local ours = ("`geoname'" == "texas_districts.geojson" & "`gsum'" == "1783184566 1404272")
+            }
+            if `ours' {
+                local was = cond("`gstamp'" == "", "an earlier release", "v`gstamp'")
+                tempfile freshgeo
+                local gok 0
+                capture copy "`remote_base'`geoname'" "`freshgeo'", replace
+                if !_rc {
+                    mata: sparkta2_ff_isjson(st_local("freshgeo"), "isjson")
+                    if "`isjson'" == "1" {
+                        capture copy "`freshgeo'" "`cache'`geoname'", replace
+                        if !_rc local gok 1
+                    }
+                }
+                if `gok' {
+                    sparkta2_ff_stamp "`cache'`geoname'.version" "`adover'"
+                    display as text "  sparkta2: fetched a fresh `geoname' for v`adover' (the cached copy was"
+                    display as text "            from `was') into `cache'"
+                }
+                else {
+                    display as text "  sparkta2 note: `geoname' in `cache' was fetched by `was' and a"
+                    display as text "    fresh copy could not be downloaded from `remote_base'; using the cached copy."
+                    display as text "    sparkta2 tries again on the next map."
+                }
+            }
+        }
+    }
+
     * Version check on the two engine files.  Each carries the release it
     * belongs to on its first line.  A copy from another release (left by an
     * upgrade, or by an old -net get- into the working folder) is replaced by
     * the cached copy if that one is current, or by a fresh download.
-    sparkta2_version
-    local adover "`r(version)'"
-    local cache "`plus's/sparkta2/"
     local checks ""
     if `wantmap'   local checks "`checks' eng:`engfile'"
     if `wantchart' local checks "`checks' chart:`chartfile'"
@@ -225,6 +292,22 @@ program define sparkta2_findfile, rclass
     return local hxpath    "`hxpath'"
 end
 
+* Write the release that fetched a cached geo file, and the file's checksum
+* and size, into its stamp file (<file>.version).  Without a stamp the file
+* counts as the user's own and is not refreshed later.
+program define sparkta2_ff_stamp
+    args path ver
+    local sum ""
+    capture quietly checksum "`=substr("`path'", 1, strlen("`path'") - 8)'"
+    if !_rc local sum "`r(checksum)' `r(filelen)'"
+    tempname fh
+    capture file open `fh' using `"`path'"', write text replace
+    if _rc exit
+    file write `fh' "`ver'" _n
+    if "`sum'" != "" file write `fh' "`sum'" _n
+    file close `fh'
+end
+
 version 17.0
 mata:
 // Read the release number from the first line of an engine file into the
@@ -244,5 +327,43 @@ void sparkta2_ff_marker(string scalar path, string scalar lname)
     if (regexm(line, "sparkta2-engine ([0-9]+\.[0-9]+\.[0-9]+)")) {
         st_local(lname, regexs(1))
     }
+}
+
+// Read a line of a geo stamp file (see sparkta2_ff_stamp) into the caller's
+// local macro: line 1, the release, or line 2, the checksum and size of the
+// file.  Empty when there is no stamp or no such line.
+void sparkta2_ff_readstamp(string scalar path, string scalar lname, | real scalar nline)
+{
+    real scalar fh, i
+    string matrix line
+
+    st_local(lname, "")
+    fh = _fopen(path, "r")
+    if (fh < 0) return
+    line = fget(fh)
+    for (i = 2; i <= (args() < 3 ? 1 : nline) & rows(line) > 0; i++) line = fget(fh)
+    fclose(fh)
+    if (rows(line) == 0) return
+    st_local(lname, strtrim(line))
+}
+
+// Set the caller's local macro to "1" when the file starts like a JSON
+// document (first character after any byte-order mark and white space is
+// "{"), else "0".  Guards the geo refresh against an error page or an empty
+// download replacing a good cached file.
+void sparkta2_ff_isjson(string scalar path, string scalar lname)
+{
+    real scalar fh
+    string matrix head
+
+    st_local(lname, "0")
+    fh = _fopen(path, "r")
+    if (fh < 0) return
+    head = fread(fh, 4096)
+    fclose(fh)
+    if (rows(head) == 0) return
+    if (substr(head, 1, 3) == char((239, 187, 191))) head = substr(head, 4, .)
+    head = strtrim(subinstr(subinstr(subinstr(head, char(10), " "), char(13), " "), char(9), " "))
+    if (substr(head, 1, 1) == "{") st_local(lname, "1")
 }
 end

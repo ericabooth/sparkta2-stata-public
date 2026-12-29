@@ -2,7 +2,7 @@
 *! NCES EDGE district-level demo for sparkta2.
 *! Loads NCES_EDGE_Texas_District_Map.dta (1,018 Texas school districts; not
 *! included) and renders the data on the bundled texas_districts.geojson
-*! polygon boundaries (built from NCES EDGE SY2024-25 shapefile, simplified).
+*! polygon boundaries (built from NCES EDGE SY2025-26 shapefile, simplified).
 *!
 *! 20 dashboard examples + 2 v0.7.x chart-type additions (donut over sdtyp,
 *! native bar2 of top-15 districts).
@@ -404,7 +404,7 @@ forvalues _i = 1/`_nall' {
 sparkta2_dashboard,                                                          ///
     files("`_dash_files'") titles("`_dash_titles'") heights("920")           ///
     title("sparkta2 v0.7.1 -- Texas school district demo gallery")           ///
-    subtitle("20 examples using NCES EDGE Texas District Map data (1,018 districts) on simplified district polygons (SY2024-25 NCES EDGE shapefile). Two v0.7.x chart-type additions (donut over sdtyp; native bar2 of top-15 districts) are written next to this dashboard but not embedded here.") ///
+    subtitle("20 examples using NCES EDGE Texas District Map data (1,018 districts) on simplified district polygons (SY2025-26 NCES EDGE shapefile). Two v0.7.x chart-type additions (donut over sdtyp; native bar2 of top-15 districts) are written next to this dashboard but not embedded here.") ///
     export("`out'/00_dashboard.html") noopen
 
 display as result _n "NCES district demo files written to:"

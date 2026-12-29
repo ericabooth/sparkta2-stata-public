@@ -1,4 +1,4 @@
-*! sparkta2_map v0.8.18  2026-12-27
+*! sparkta2_map v0.8.19  2026-12-27
 *! sparkta2_map: choropleth, bivariate, hexbin, and point maps for sparkta2
 *
 * Options by group (each one is described in help sparkta2):
@@ -7,6 +7,8 @@
 *     sets explicit cutpoints for single-measure maps.
 *   - zeroneutral and zerolabel(): exact zeros in neutral grey, left out of
 *     the class breaks.
+*   - nodatalabel(): a legend key with this text for shapes with no value
+*     (sequential legend; off without it).
 *   - linecolor()/linewidth(): borders of the focused layer.
 *     basemapcolor()/basemapwidth(): the backdrop outline.
 *   - xlabel()/ylabel(): default to the variable label, so legends, mode
@@ -120,6 +122,7 @@ program define sparkta2_map, rclass
         TX2036style                                        ///  authors' house style (internal); off by default
         ZERONeutral                                        ///  opt-in: exact zeros drawn grey, left out of class breaks
         ZEROLabel(string)                                  ///  legend text for those zeros (default: Zero)
+        NODATALabel(string)                                ///  opt-in: legend key text for shapes with no value
         PROJection(string)                                 ///  albers_usa | albers_tx | albers | mercator
         ROtate(numlist max=2 min=1)                        ///  projection rotation, degrees: lambda [phi]
         PARallels(numlist max=2 min=2)                     ///  two Albers standard parallels, degrees
@@ -515,9 +518,14 @@ program define sparkta2_map, rclass
     * ---- Resolve engine + per-tab geography assets ------------------------
     forvalues _t = 1/`_ntabs' {
         * Show sparkta2_findfile's messages (downloads, an engine replaced
-        * after an upgrade) for the first tab; later tabs would repeat them.
-        if `_t' == 1 sparkta2_findfile, geo("`_tgeo_`_t''")
-        else quietly sparkta2_findfile, geo("`_tgeo_`_t''")
+        * after an upgrade) the first time a map file is used; later tabs
+        * with the same file would repeat them.
+        local _seen 0
+        forvalues _u = 1/`=`_t' - 1' {
+            if "`_tgeo_`_u''" == "`_tgeo_`_t''" local _seen 1
+        }
+        if `_seen' quietly sparkta2_findfile, geo("`_tgeo_`_t''")
+        else sparkta2_findfile, geo("`_tgeo_`_t''")
         local _ttopo_`_t' "`r(topopath)'"
         if `_t' == 1 {
             local engpath "`r(engpath)'"
@@ -1098,7 +1106,8 @@ program define sparkta2_map, rclass
         isswap(`is_swap') isdownload(`is_download')         ///
         isdatatable(`is_datatable') isanimate(`is_animate') ///
         istx2036style(`is_tx2036st') downloadpos("`downloadpos'") ///
-        zeroneutral(`is_zeroneutral') zerolabel(`"`zerolabel'"') ///
+        zeroneutral(`is_zeroneutral') zerolabel(`"`macval(zerolabel)'"') ///
+        nodatalabel(`"`macval(nodatalabel)'"')            ///
         iscomparable(`is_comparable') ismultiples(`is_multiples') ///
         iszoom(`is_zoom') issearch(`is_search')             ///
         isbasemap(`is_basemap')                             ///

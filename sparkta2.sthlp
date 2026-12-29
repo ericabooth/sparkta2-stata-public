@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.8.18  27dec2026}{...}
+{* *! version 0.8.19  27dec2026}{...}
 {vieweralsosee "" "--"}{...}
 {vieweralsosee "[R] sparkta" "help sparkta"}{...}
 {vieweralsosee "[R] spmap" "help spmap"}{...}
@@ -230,6 +230,7 @@ Map {cmd:type()} values:
 {synopt :{cmd:tx2036style}}{it:internal}: the author's house style (house page colors + Montserrat font); off by default.  See {help sparkta2##housestyle:Colors and the internal house style}{p_end}
 {synopt :{cmd:zeroneutral}}maps: draw exact zeros in neutral grey and compute the class breaks from the positive values, for variables where zero means "none" and no value is negative (v0.8.7; off by default){p_end}
 {synopt :{cmd:zerolabel(}{it:string}{cmd:)}}legend text for those zeros; default {cmd:Zero} ({cmd:Zero in both} on bivariate maps){p_end}
+{synopt :{cmd:nodatalabel(}{it:string}{cmd:)}}maps (sequential legend): adds a legend key with this text while the map shows a grey shape or point (missing value) or, with no filter, slider or search active, a pale shape with no data row; off without it (v0.8.19){p_end}
 {synopt :{cmd:wraplabel(}{it:string}{cmd:)}}{cmd:auto}|{cmd:on}|{cmd:off}: category-label wrap policy (v0.7.3; for {cmd:bar2}/{cmd:divbar}){p_end}
 {synopt :{cmd:gutterwidth(}{it:#}{cmd:)}}explicit left-margin width in px for horizontal category labels (v0.7.3){p_end}
 {synopt :{cmd:projection(}{it:string}{cmd:)}}{cmd:albers_usa}|{cmd:albers_tx}|{cmd:albers}|{cmd:mercator}; default is auto by {cmd:geo()}{p_end}
@@ -1258,6 +1259,19 @@ downloaded, {cmd:sparkta2} uses the copy it found, and the note says how to
 update it.
 
 {pstd}
+A map file that {cmd:sparkta2} downloaded into {cmd:PLUS/s/sparkta2/}, such as
+{bf:texas_districts.geojson}, gets a small stamp file next to it, named after
+it with {cmd:.version} added, that records the release that downloaded it.
+After an upgrade, the first map that uses the file downloads it once more and
+replaces the cached copy (v0.8.19).  If that download fails, {cmd:sparkta2}
+uses the cached copy, prints a note, and tries again on the next map.  A map
+file in the current folder or anywhere else on the adopath is never replaced.
+Nor is a map file that you put in {cmd:PLUS/s/sparkta2/} yourself, unless it is
+the 1,016-district file that earlier releases downloaded.
+To refresh the cache by hand, delete the files in {cmd:PLUS/s/sparkta2/}; the
+next map or chart downloads them again.
+
+{pstd}
 The files are copied into the page byte by byte, without the operating
 system's shell, so folder names with spaces (OneDrive or Google Drive, for
 example) work on every system.  Numbers in the page use a period as the
@@ -1330,6 +1344,16 @@ declared height; with it, they get a native scrollbar.  Section 11 of
 
 {marker versions}{...}
 {title:Version history}
+
+{phang}
+{bf:0.8.19} (27 Dec 2026): Maps take {cmd:nodatalabel(}{it:text}{cmd:)}, which
+adds a legend key with that text for grey shapes (missing value) and pale
+shapes with no data row; without it the legend is unchanged.  The
+bundled {bf:texas_districts.geojson} is now the NCES EDGE SY2025-26 file, with
+1,018 districts (the earlier file had 1,016).  After the upgrade,
+{cmd:sparkta2} replaces the engine files and downloads again, once, a map file
+it had downloaded into {cmd:PLUS/s/sparkta2/} under an earlier release, so the
+new district file replaces the old one.{p_end}
 
 {phang}
 {bf:0.8.18} (27 Dec 2026): {cmd:export()} stops if its path is the dataset in memory or a file that the

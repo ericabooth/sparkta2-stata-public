@@ -1,4 +1,4 @@
-*! sparkta2 v0.8.18  2026-12-27
+*! sparkta2 v0.8.19  2026-12-27
 *! sparkta2: interactive D3 maps and charts; passes other chart types to sparkta
 *
 * The version history is in help sparkta2 and in the README on GitHub.
